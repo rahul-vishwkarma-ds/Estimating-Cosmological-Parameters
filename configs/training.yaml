@@ -4,7 +4,9 @@ inference_variables: [H0, Omega_m, n_s]                  # parameters to infer, 
 standardize: [summary_variables, inference_variables]    # z-scored inside the model
 
 batch_size: 128           # 10 000 training spectra -> 79 steps per epoch
-epochs: 200
+epochs: 200               # at most, see patience
+patience: 50              # early stopping: stop after 50 epochs without a better validation loss and
+                          # keep the weights of the best epoch; null: train all epochs, keep the last weights
 
 # Adam: linear warm-up from 0.1 * initial_lr, then cosine decay to 0 (the BayesFlow default)
 initial_lr: 5.0e-4

@@ -19,7 +19,11 @@ def write_plan(folder, **changes):
 def test_plans_of_the_project_are_valid(path):
     plan = HypothesisPlan.from_folder(path.parent)
     assert plan.runs["r02_spline"].summary_from == "r01_affine"      # as in the original notebook
-    assert plan.runs["r03_spline_new_cnn"].summary_from is None      # the fair comparison
+    if path.parent.name.startswith(("01_", "02_")):   # the runs of the original notebook: no early stopping
+        assert all(run.training == {"patience": None} for run in plan.runs.values())
+    else:                                             # patience from configs/training.yaml
+        assert not any(run.training for run in plan.runs.values())
+        assert plan.runs["r03_spline_new_cnn"].summary_from is None      # the fair comparison
     assert plan.simulate or (PROJECT_ROOT / plan.data).is_dir()
 
 

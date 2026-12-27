@@ -36,6 +36,7 @@ class TrainingConfig(YamlConfig):
     standardize: tuple[str, ...]
     batch_size: int
     epochs: int
+    patience: int | None   # None: no early stopping
     initial_lr: float
     warmup_fraction: float
     clipnorm: float
@@ -47,6 +48,8 @@ class TrainingConfig(YamlConfig):
             raise ValueError(f"standardize takes {STANDARDIZE}, got {self.standardize}")
         if self.batch_size < 1 or self.epochs < 1:
             raise ValueError(f"batch_size and epochs must be >= 1, got {self.batch_size}, {self.epochs}")
+        if self.patience is not None and self.patience < 1:
+            raise ValueError(f"patience must be >= 1 or null, got {self.patience}")
         if self.initial_lr <= 0:
             raise ValueError(f"initial_lr must be > 0, got {self.initial_lr}")
         if not 0 <= self.warmup_fraction < 1:
@@ -101,14 +104,17 @@ class PosteriorEstimator:
         return self.approximator.summary_network
 
     def fit(self, training_data, validation_data, **kwargs):
-        """Train for cfg.epochs epochs; returns the losses, {"loss": [...], "val_loss": [...]}.
-        kwargs go to keras fit, e.g. verbose=2."""
+        """Train for cfg.epochs epochs, with cfg.patience at most: then training stops early and the
+        weights of the epoch with the lowest validation loss are kept. Returns the losses,
+        {"loss": [...], "val_loss": [...]}. kwargs go to keras fit, e.g. verbose=2."""
         cfg, adapter = self.train_cfg, self.approximator.adapter
         train = bf.OfflineDataset(training_data, batch_size=cfg.batch_size, adapter=adapter)
         validation = bf.OfflineDataset(validation_data, batch_size=cfg.batch_size, adapter=adapter)
         self.approximator.compile(optimizer=build_optimizer(cfg, train.num_batches))
+        callbacks = [] if cfg.patience is None else [
+            keras.callbacks.EarlyStopping("val_loss", patience=cfg.patience, restore_best_weights=True)]
         history = self.approximator.fit(dataset=train, validation_data=validation, epochs=cfg.epochs,
-                                        **kwargs)
+                                        callbacks=callbacks, **kwargs)
         return {name: [float(value) for value in values] for name, values in history.history.items()}
 
     def sample(self, data, num_samples=1000, batch_size=100):

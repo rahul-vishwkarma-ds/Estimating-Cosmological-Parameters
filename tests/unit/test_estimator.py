@@ -67,6 +67,20 @@ def test_draws_repeat_with_the_seed_and_can_be_evaluated(estimator, data, tmp_pa
     assert (tmp_path / "recovery.png").exists() and (tmp_path / "loss.png").exists()
 
 
+def test_patience_stops_early_and_keeps_the_best_weights(data, eager):
+    set_seed(1)
+    model_cfg = ModelConfig.from_yaml(depth=1, subnet_widths=(8,), summary_dim=4, permutation="swap")
+    # a much too high learning rate: the validation loss soon stops improving
+    train_cfg = TrainingConfig.from_yaml(epochs=40, patience=2, batch_size=20, initial_lr=0.5)
+    estimator = PosteriorEstimator(model_cfg, train_cfg)
+    losses = estimator.fit(data, data, verbose=0)["val_loss"]
+    best = int(np.argmin(losses))
+    assert len(losses) == best + 1 + 2 < 40
+    assert -np.mean(estimator.log_prob(data)) == pytest.approx(losses[best], rel=0.05)
+    with pytest.raises(ValueError, match="patience"):
+        TrainingConfig.from_yaml(patience=0)
+
+
 def test_options_bayesflow_would_ignore_are_errors():
     with pytest.raises(ValueError, match="permutation"):      # the original notebook used "shuffle"
         ModelConfig.from_yaml(permutation="shuffle")

@@ -77,14 +77,20 @@ def main():
     estimator.save(run.model_path)
     write_json(run.dir / "history.json", history)
     save_loss_plot(history, run.dir / "loss.png")
+    epochs_run = len(history["val_loss"])
+    best_epoch = min(range(epochs_run), key=history["val_loss"].__getitem__) + 1
+    kept_epoch = epochs_run if train_cfg.patience is None else best_epoch   # the epoch of the saved weights
     write_json(run.dir / "run_info.json", {
         "created": f"{datetime.now():%Y-%m-%dT%H:%M:%S}", "seed": args.seed,
         "data_dir": relative_to_project(args.data_dir), "data_seed": load_info(args.data_dir).get("seed"),
         "n_training": len(training_data["H0"]), "n_validation": len(validation_data["H0"]),
         "summary_from": relative_to_project(args.summary_from) if args.summary_from else None,
         "final_loss": history["loss"][-1], "final_val_loss": history["val_loss"][-1],
+        "epochs_run": epochs_run, "kept_epoch": kept_epoch,
+        "kept_val_loss": history["val_loss"][kept_epoch - 1],
         "seconds": round(seconds, 1), "git": git, "versions": package_versions()})
-    print(f"trained in {seconds / 60:.1f} min; val_loss {history['val_loss'][-1]:.3f}")
+    print(f"trained {epochs_run} epochs in {seconds / 60:.1f} min; weights of epoch {kept_epoch}, "
+          f"val_loss {history['val_loss'][kept_epoch - 1]:.3f}")
 
 
 if __name__ == "__main__":

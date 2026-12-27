@@ -20,7 +20,7 @@ def test_training_is_identical_to_the_notebook(eager):
     data_dir = Paths.from_yaml().original_data
     data = {"training_data": load_split(data_dir, "training", 256),
             "validation_data": load_split(data_dir, "validation", 128)}
-    plan, train_cfg = PLANS[0], TrainingConfig.from_yaml(epochs=2)
+    plan, train_cfg = PLANS[0], TrainingConfig.from_yaml(epochs=2, patience=None)
 
     set_seed(1)   # cells 38, 40: adapter, CNN; 48-51: affine flow, workflow, training
     notebook = run_cells([38, 40, 48, 49, 51], SHORT, bf=bf, tf=tf, simulator=None, **data)
