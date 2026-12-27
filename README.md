@@ -30,7 +30,10 @@ Correlation of posterior mean and true value on 1000 simulated test spectra:
   and the spline run continues with the summary network of the affine run.
 
 The table shows retrained models; the report has 0.894 / 0.766 / 0.882 (affine) and
-0.985 / 0.956 / 0.982 (spline). All metrics and plots: [`notebooks/02_results.ipynb`](notebooks/02_results.ipynb).
+0.985 / 0.956 / 0.982 (spline). Full comparison, one page per run:
+[report on the affine and the spline flow](report/affine_vs_spline/affine_vs_spline_report.pdf)
+([Markdown](report/affine_vs_spline/affine_vs_spline_report.md)); as a notebook:
+[`notebooks/02_results.ipynb`](notebooks/02_results.ipynb).
 
 ## Method
 
@@ -108,12 +111,14 @@ src/cosmo_abi/    the package
   experiments.py    HypothesisPlan, Run
   plotting.py       plots of prior and spectra
 configs/          default settings, one file per section
-scripts/          simulate.py, train.py, evaluate.py, run_hypothesis.py
+scripts/          simulate.py, train.py, evaluate.py, run_hypothesis.py (all three), kaggle_submit.py,
+                  make_report.py
 experiments/      one folder per plan (hypothesis.yaml), one run folder per model
 notebooks/        01 simulator, 02 results
 tests/            unit tests; regression tests against the original notebook
 data/original/    the data of the report
-report/           the report and its figures
+report/           the project report and its figures; affine_vs_spline/: the comparison with all runs
+jobs/kaggle/      runner and smoke test for Kaggle
 archive/          the original notebooks and the Kaggle training script
 ```
 
