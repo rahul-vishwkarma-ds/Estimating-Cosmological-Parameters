@@ -26,8 +26,11 @@ from cosmo_abi.simulator import SimulatorConfig
 NAME = "affine_vs_spline_report"
 OUT_DIR = PROJECT_ROOT / "report" / "affine_vs_spline"
 ROOT = "../.."   # from OUT_DIR to the project folder
-LABELS = ("r01_affine", "r02_spline")
-METRICS = {   # name in metrics.json: (heading, ideal value, better value of two)
+# run: (name in tables, short name, colour); the first run is the reference of the others
+FLOWS = {"r01_affine": ("affine", "A", "affine"),
+         "r02_spline": ("spline, CNN of A", "S+", "splineplus"),
+         "r03_spline_new_cnn": ("spline, new CNN", "S", "spline")}
+METRICS = {   # name in metrics.json: (heading, ideal value, best of several values)
     "correlation": ("Correlation", 1, max), "nrmse": ("NRMSE", 0, min),
     "calibration_error": ("Calib. error", 0, min), "contraction": ("Contraction", 1, max)}
 PARAMETERS = {"H0": (r"Hubble constant $H_0$", "Hubble constant H₀"),
@@ -67,6 +70,7 @@ PREAMBLE = r"""\documentclass[10pt,a4paper]{article}
 \definecolor{accent}{HTML}{1F3A7A}   % headings
 \definecolor{affine}{HTML}{D35400}
 \definecolor{spline}{HTML}{117A65}
+\definecolor{splineplus}{HTML}{7D3C98}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
@@ -74,9 +78,9 @@ PREAMBLE = r"""\documentclass[10pt,a4paper]{article}
 \newcommand{\head}[1]{\vspace{5pt}{\large\bfseries\color{accent} #1}\par\vspace{-3pt}{\color{accent}\rule{\linewidth}{0.6pt}}\par\vspace{2pt}}
 \newcommand{\fig}[2]{\includegraphics[width=0.80\linewidth]{#1}\\[-1pt]{\footnotesize #2}\par\vspace{7pt}}
 \newcommand{\pairplot}[3]{%
-\begin{minipage}[t]{0.49\linewidth}\centering\includegraphics[width=\linewidth]{#1}\end{minipage}\hfill
-\begin{minipage}[t]{0.49\linewidth}\centering\includegraphics[width=\linewidth]{#2}\end{minipage}\par
-{\footnotesize #3}\par\vspace{4pt}}
+\begin{minipage}[t]{0.47\linewidth}\centering\includegraphics[width=\linewidth]{#1}\end{minipage}\hfill
+\begin{minipage}[t]{0.47\linewidth}\centering\includegraphics[width=\linewidth]{#2}\end{minipage}\par
+{\footnotesize #3}\par\vspace{3pt}}
 """
 
 
@@ -97,7 +101,7 @@ class ReportedRun:
     def __init__(self, plan, label):
         self.plan, self.label = plan, label
         self.run = Run(plan.folder / label)
-        self.flow = label.split("_")[1]
+        self.flow, self.short, self.color = FLOWS[label]
         self.metrics, self.info, self.history = self.run.metrics, self.run.info, self.run.history
         self.path = f"{ROOT}/{plan.folder.relative_to(PROJECT_ROOT).as_posix()}/{label}"
 
@@ -118,7 +122,7 @@ class ReportedRun:
         lower = sum(self.metrics["nrmse"][name] < other.metrics["nrmse"][name] for name in PARAMETERS)
         amount = {0: "higher for all three parameters", 3: "lower for all three parameters"}.get(
             lower, f"lower for {lower} of 3 parameters")
-        return text + (f"Compared with the {other.flow} flow of the same BayesFlow version, the NRMSE is "
+        return text + (f"Compared with the run {other.label}, the NRMSE is "
                        f"{amount}.")
 
 
@@ -129,7 +133,7 @@ def setup_rows(run):
     train = yaml.safe_load((run.run.dir / "training.yaml").read_text())
     n_test = len(load_split(PROJECT_ROOT / run.plan.data, "test")["H0"])
     seed = run.info["data_seed"]
-    network = "new" if not run.info["summary_from"] else "continued from the affine run"
+    network = "new" if not run.info["summary_from"] else "already trained in r01_affine"
     return [
         ("Spectra", f"linear log₁₀ P(k) from CAMB at z = {sim.redshift:g}; {sim.n_k} wavenumbers, "
                     f"log₁₀ k from {sim.log10_k_min:g} to {sim.log10_k_max:g} (h/Mpc)"),
@@ -154,48 +158,47 @@ def setup_rows(run):
     ]
 
 
-def pair_cells(first, second, metric, name, bold):
-    """The two values of one metric, the better one in bold."""
-    values = [run.metrics[metric][name] for run in (first, second)]
-    best = METRICS[metric][2](values)
-    texts = [f"{value:.3f}" for value in values]
-    return [bold.format(text) if value == best and texts[0] != texts[1] else text
-            for value, text in zip(values, texts, strict=True)]
+def cells(runs, name, bold):
+    """All metrics of one parameter, for each run; the best run of each metric in bold (none in a tie)."""
+    found = []
+    for metric, (_, _, better) in METRICS.items():
+        texts = [f"{run.metrics[metric][name]:.3f}" for run in runs]
+        best = better(texts, key=float)
+        found += [bold.format(text) if text == best and texts.count(best) == 1 else text for text in texts]
+    return found
 
 
 # ---------------------------------------------------------------- LaTeX
 
 def tex_metrics(rows, headings):
-    """rows: [(first cell, run, run, parameter)] or None for a rule."""
-    columns = " & ".join(rf"\multicolumn{{2}}{{c}}{{\textbf{{\color{{accent}}{title}}}}}"
+    """rows: (parameter, runs), or a line of LaTeX; headings: one per run."""
+    n = len(headings)
+    columns = " & ".join(rf"\multicolumn{{{n}}}{{c}}{{\textbf{{\color{{accent}}{title}}}}}"
                          for title, _, _ in METRICS.values())
-    lines = [rf"\begin{{tabular}}{{@{{}}l{'cc' * len(METRICS)}@{{}}}}", f" & {columns} \\\\",
+    lines = [rf"\begin{{tabular}}{{@{{}}l{'c' * n * len(METRICS)}@{{}}}}", f" & {columns} \\\\",
              r"\textbf{\color{accent}Parameter} & " + " & ".join(headings * len(METRICS)) + r" \\", r"\midrule"]
     for row in rows:
-        if isinstance(row, str):
-            lines.append(row)
-            continue
-        name, first, second = row
-        cells = [cell for metric in METRICS for cell in pair_cells(first, second, metric, name, r"\textbf{{{}}}")]
-        lines.append(f"{PARAMETERS[name][0]} & " + " & ".join(cells) + r" \\")
-    ideal = " & ".join(rf"\multicolumn{{2}}{{c}}{{\textit{{{value}}}}}" for _, value, _ in METRICS.values())
+        lines.append(row if isinstance(row, str) else
+                     f"{PARAMETERS[row[0]][0]} & " + " & ".join(cells(row[1], row[0], r"\textbf{{{}}}")) + r" \\")
+    ideal = " & ".join(rf"\multicolumn{{{n}}}{{c}}{{\textit{{{value}}}}}" for _, value, _ in METRICS.values())
     return "\n".join([*lines, r"\midrule", rf"\textit{{ideal value}} & {ideal} \\", r"\bottomrule",
                       r"\end{tabular}"])
 
 
-def tex_first_page(pairs):
+def tex_first_page(groups):
     rows = []
-    for first, second in pairs:
-        rows.append(rf"\multicolumn{{9}}{{@{{}}l}}{{\textit{{{tex(plan_text(first))}}}}} \\")
-        rows += [(name, first, second) for name in PARAMETERS]
+    for runs in groups:
+        rows.append(rf"\multicolumn{{{1 + len(FLOWS) * len(METRICS)}}}{{@{{}}l}}{{\textit{{{tex(plan_text(runs[0]))}}}}} \\")
+        rows += [(name, runs) for name in PARAMETERS]
         rows.append(r"\addlinespace[3pt]")
-    legend = r"{\color{affine}\textbf{A}}", r"{\color{spline}\textbf{S}}"
+    legend = [rf"{{\color{{{color}}}\textbf{{{short}}}}}" for _, short, color in FLOWS.values()]
+    names = ", ".join(f"{symbol} = {name}" for symbol, (name, _, _) in zip(legend, FLOWS.values(), strict=True))
     findings = "\n\n\\vspace{2pt}\n".join(
         rf"\textbf{{\color{{accent}}{tex(title)}}} {tex(text)}" for title, text in FINDINGS)
 
     def plots(file, shown):
-        return "\n".join(rf"\pairplot{{{first.path}/evaluation/{file}.png}}{{{second.path}/evaluation/{file}.png}}"
-                         rf"{{{tex(plan_text(first))}}}" for first, second in shown)
+        return "\n".join(rf"\pairplot{{{runs[0].path}/evaluation/{file}.png}}{{{runs[-1].path}/evaluation/{file}.png}}"
+                         rf"{{{tex(plan_text(runs[0]))}}}" for runs in shown)
 
     return rf"""
 {{\LARGE\bfseries\color{{accent}} Coupling Flow: {{\color{{affine}}Affine}} vs.\ {{\color{{spline}}Spline}}}}\par\vspace{{2pt}}
@@ -206,23 +209,23 @@ def tex_first_page(pairs):
 {tex(QUESTION)}
 
 \head{{Test-set comparison \normalsize\mdseries(1,000 test spectra, 1,000 posterior draws each)}}
-\setlength{{\tabcolsep}}{{5pt}}
-{tex_metrics(rows[:-1], list(legend))}
+\setlength{{\tabcolsep}}{{3.6pt}}
+{tex_metrics(rows[:-1], legend)}
 
 \vspace{{2pt}}
-{{\footnotesize {legend[0]} = affine, {legend[1]} = spline; bold = better of the two. Correlation of posterior mean and true value; NRMSE = error / prior range; contraction = 1 $-$ posterior variance / prior variance. One training per setting: descriptive results, no claim of statistical significance.}}
+{{\footnotesize {names}; bold = best. Correlation of posterior mean and true value; NRMSE = error / prior range; contraction = 1 $-$ posterior variance / prior variance. One training per setting: descriptive results, no claim of statistical significance.}}
 
 \head{{Findings}}
 {findings}
 
-\head{{Recovery \normalsize\mdseries(affine left, spline right; panels $H_0$, $\Omega_m$, $n_s$)}}
+\head{{Recovery \normalsize\mdseries(affine left, spline with new CNN right; panels $H_0$, $\Omega_m$, $n_s$)}}
 \begingroup\centering
-{plots("recovery", pairs)}
+{plots("recovery", groups[:2])}
 \endgroup
 
-\head{{Calibration \normalsize\mdseries(affine left, spline right; inside the grey band = calibrated)}}
+\head{{Calibration \normalsize\mdseries(affine left, spline with new CNN right; inside the grey band = calibrated)}}
 \begingroup\centering
-{plots("calibration_ecdf", pairs[:2])}
+{plots("calibration_ecdf", groups[:2])}
 \endgroup
 """
 
@@ -232,13 +235,13 @@ def tex_run_page(run, other, number, total):
         return "\n".join(rf"{tex(name)} & {tex(text)} \\" for name, text in pairs)
 
     data, network = setup_rows(run)
-    headings = [rf"{{\color{{{run.flow}}}run}}", tex(other.flow)]
+    headings = [rf"{{\color{{{run.color}}}{run.short}}}", other.short]
     figures = "\n".join(rf"\fig{{{run.path}/{file}.png}}{{\textbf{{{tex(title)}:}} {tex(text)}}}"
                         for file, (title, text) in PLOTS.items())
     return rf"""
 \newpage
-{{\LARGE\bfseries\color{{accent}} Run {number} of {total}: {{\color{{{run.flow}}}{tex(run.title)}}}}}\par\vspace{{2pt}}
-{{\small {tex(plan_text(run))} \textperiodcentered{{}} {run.flow} coupling flow}}
+{{\LARGE\bfseries\color{{accent}} Run {number} of {total}: {{\color{{{run.color}}}{tex(run.title)}}}}}\par\vspace{{2pt}}
+{{\small {tex(plan_text(run))} \textperiodcentered{{}} coupling flow: {run.flow}}}
 
 \head{{Setup}}
 \footnotesize
@@ -261,7 +264,10 @@ def tex_run_page(run, other, number, total):
 
 \head{{Evaluation \normalsize\mdseries(1,000 test spectra, 1,000 posterior draws each)}}
 \setlength{{\tabcolsep}}{{5pt}}
-{tex_metrics([(name, run, other) for name in PARAMETERS], headings)}
+{tex_metrics([(name, (run, other)) for name in PARAMETERS], headings)}
+
+\vspace{{2pt}}
+{{\scriptsize\color{{black!60}}{run.short} = this run ({run.flow}); {other.short} = {tex(other.label)} ({other.flow}).}}
 
 \vspace{{4pt}}
 \small \textbf{{\color{{accent}}What happened.}} {tex(run.what_happened(other))}
@@ -275,35 +281,34 @@ def tex_run_page(run, other, number, total):
 
 # ---------------------------------------------------------------- Markdown
 
-def md_metrics(rows, headings):
-    header = " | ".join(f"{title} {heading}" for title, _, _ in METRICS.values() for heading in headings)
-    lines = [f"| Parameter | {header} |", "|---|" + "---:|" * 2 * len(METRICS)]
-    for name, first, second in rows:
-        cells = [cell for metric in METRICS for cell in pair_cells(first, second, metric, name, "**{}**")]
-        lines.append(f"| {PARAMETERS[name][1]} | " + " | ".join(cells) + " |")
-    ideal = " | ".join(f"*{value}* | *{value}*" for _, value, _ in METRICS.values())
+def md_metrics(runs):
+    header = " | ".join(f"{title} {run.short}" for title, _, _ in METRICS.values() for run in runs)
+    lines = [f"| Parameter | {header} |", "|---|" + "---:|" * len(runs) * len(METRICS)]
+    lines += [f"| {PARAMETERS[name][1]} | " + " | ".join(cells(runs, name, "**{}**")) + " |" for name in PARAMETERS]
+    ideal = " | ".join(f"*{value}*" for _, value, _ in METRICS.values() for _ in runs)
     return "\n".join([*lines, f"| *ideal value* | {ideal} |"])
 
 
-def markdown(pairs):
+def markdown(groups):
     parts = ["# Coupling flow: affine vs. spline",
              "Rahul Vishwkarma · Simulation-based inference project with Maria Levina, TU Dortmund University · "
              f"{date.today():%-d %B %Y}",
              f"PDF: [{NAME}.pdf]({NAME}.pdf). Made by `scripts/make_report.py`.",
              "## Question", QUESTION,
              "## Test-set comparison",
-             "1,000 test spectra, 1,000 posterior draws each. A = affine, S = spline; bold = better of the two. "
+             "1,000 test spectra, 1,000 posterior draws each. "
+             + ", ".join(f"{short} = {name}" for name, short, _ in FLOWS.values()) + "; bold = best. "
              "One training per setting: descriptive results, no claim of statistical significance."]
-    for first, second in pairs:
-        parts += [f"**{plan_text(first)}**",
-                  md_metrics([(name, first, second) for name in PARAMETERS], ("A", "S"))]
+    for runs in groups:
+        parts += [f"**{plan_text(runs[0])}**", md_metrics(runs)]
     parts.append("## Findings")
     parts += [f"**{title}** {text}" for title, text in FINDINGS]
-    runs = [(run, other) for a, b in pairs for run, other in ((a, b), (b, a))]
+    runs = with_reference(groups)
     for number, (run, other) in enumerate(runs, start=1):
         setup = "\n".join(f"| {name} | {text} |" for part in setup_rows(run) for name, text in part)
         parts += ["---", f"## Run {number} of {len(runs)}: `{run.title}`", "| | |\n|---|---|\n" + setup,
-                  md_metrics([(name, run, other) for name in PARAMETERS], ("run", other.flow)),
+                  md_metrics((run, other)),
+                  f"{run.short} = this run ({run.flow}); {other.short} = {other.label} ({other.flow}).",
                   f"**What happened.** {run.what_happened(other)}"]
         for file, (title, text) in PLOTS.items():
             parts += [f"![{title}]({run.path}/{file}.png)", f"**{title}:** {text}"]
@@ -315,18 +320,25 @@ def plan_text(run):
     return f"BayesFlow {run.info['versions']['bayesflow']}, {data}"
 
 
+def with_reference(groups):
+    """(run, run to compare it with): the affine run with the fair spline run, the others with affine."""
+    return [(run, runs[-1] if run is runs[0] else runs[0]) for runs in groups for run in runs]
+
+
 def main():
     plans = [HypothesisPlan.from_folder(path.parent)
              for path in sorted(Paths.from_yaml().experiments_dir.glob("*/hypothesis.yaml"))]
-    pairs = [tuple(ReportedRun(plan, label) for label in LABELS) for plan in plans
-             if all(Run(plan.folder / label).is_evaluated for label in LABELS)]
-    runs = [(run, other) for a, b in pairs for run, other in ((a, b), (b, a))]
+    groups = [[ReportedRun(plan, label) for label in FLOWS] for plan in plans
+              if all(Run(plan.folder / label).is_evaluated for label in FLOWS)]
+    if not groups:
+        raise SystemExit("no plan is completely evaluated")
+    runs = with_reference(groups)
     pages = [tex_run_page(run, other, i, len(runs)) for i, (run, other) in enumerate(runs, start=1)]
     source = "\n".join([f"% Source of {NAME}.pdf, made by scripts/make_report.py: change it there.", PREAMBLE,
-                        r"\begin{document}", tex_first_page(pairs), *pages, r"\end{document}", ""])
+                        r"\begin{document}", tex_first_page(groups), *pages, r"\end{document}", ""])
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     (OUT_DIR / f"{NAME}.tex").write_text(source)
-    (OUT_DIR / f"{NAME}.md").write_text(markdown(pairs))
+    (OUT_DIR / f"{NAME}.md").write_text(markdown(groups))
     if shutil.which("pdflatex") is None:
         raise SystemExit("pdflatex not found: no PDF")
     result = subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", f"{NAME}.tex"],
