@@ -1,0 +1,22 @@
+{
+  "created": "2026-12-27",
+  "seed": 2025,
+  "data_dir": "data/original",
+  "data_seed": null,
+  "n_training": 10000,
+  "n_validation": 1000,
+  "summary_from": "experiments/02_coupling_bf205/r01_affine",
+  "final_loss": -3.0061426162719727,
+  "final_val_loss": -2.996640682220459,
+  "seconds": 1392,
+  "git": null,
+  "versions": {
+    "python": "3.11.18",
+    "bayesflow": "2.0.5",
+    "keras": "3.11.1",
+    "tensorflow": "2.19.1",
+    "numpy": "1.26.4",
+    "camb": null
+  },
+  "note": "Trained on Kaggle (CPU) with archive/saved_model/train_on_kaggle.py: the cells of the original notebook, both runs in one process."
+}

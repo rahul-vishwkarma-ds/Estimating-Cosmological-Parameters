@@ -1,0 +1,9 @@
+statement: >-
+  A spline coupling flow recovers the cosmological parameters better than an affine coupling flow
+  (the same comparison as 01, with the standardization bug of BayesFlow 2.0.4 fixed).
+bayesflow: 2.0.5
+data: data/original
+seed: 2025
+runs:
+  r01_affine: {model: {coupling_transform: affine, permutation: null}}
+  r02_spline: {model: {coupling_transform: spline, permutation: random}, summary_from: r01_affine}
