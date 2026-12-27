@@ -41,7 +41,7 @@ def test_training_is_identical_to_the_notebook(eager):
 
 
 @pytest.mark.parametrize("plan", PLANS, ids=lambda plan: plan.folder.name)
-@pytest.mark.parametrize("label", ["r01_affine", "r02_spline"])
+@pytest.mark.parametrize("label", ["r01_affine", "r02_spline", "r03_spline_new_cnn"])
 def test_saved_models_give_the_recorded_correlations(plan, label):
     if package_versions()["bayesflow"] != plan.bayesflow:
         pytest.skip(f"needs bayesflow=={plan.bayesflow}")

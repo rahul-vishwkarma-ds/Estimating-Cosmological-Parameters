@@ -18,7 +18,8 @@ def write_plan(folder, **changes):
 @pytest.mark.parametrize("path", PLANS, ids=lambda path: path.parent.name)
 def test_plans_of_the_project_are_valid(path):
     plan = HypothesisPlan.from_folder(path.parent)
-    assert plan.runs["r02_spline"].summary_from == "r01_affine"
+    assert plan.runs["r02_spline"].summary_from == "r01_affine"      # as in the original notebook
+    assert plan.runs["r03_spline_new_cnn"].summary_from is None      # the fair comparison
     assert plan.simulate or (PROJECT_ROOT / plan.data).is_dir()
 
 
