@@ -1,110 +1,127 @@
-Estimating Cosmological Parameters with BayesFlow
+# Estimating Cosmological Parameters with Amortized Bayesian Inference
 
-Simulation-Based Inference Project
-TU Dortmund University – Summer Term 2025
-Authors: Maria Levina (230579), Rahul Vishwkarma (236862)
+Simulation-based inference project, TU Dortmund University, summer term 2025.
+Maria Levina and Rahul Vishwkarma.
 
-📌 Project Overview
+A neural network learns the posterior of three cosmological parameters from a noisy matter power
+spectrum: the Hubble constant H₀, the matter density Ωₘ and the spectral index nₛ. It is trained on
+spectra simulated with CAMB (neural posterior estimation with BayesFlow). After training, the posterior
+for a new spectrum takes a fraction of a second.
 
-This project applies Neural Posterior Estimation (NPE) using the BayesFlow framework to infer cosmological parameters 
-from simulated noisy galaxy matter power spectra. The estimated parameters are:
+![Recovery of the parameters](experiments/02_coupling_bf205/r02_spline/evaluation/recovery.png)
 
-H₀ (Hubble constant)
+## Results
 
-Ωₘ (matter density)
+Correlation of posterior mean and true value on 1000 simulated test spectra:
 
-nₛ (spectral index)
+| BayesFlow | Coupling flow | H₀ | Ωₘ | nₛ |
+|---|---|---|---|---|
+| 2.0.4 (used in the report) | affine | 0.884 | 0.730 | 0.869 |
+| | spline | 0.981 | 0.952 | 0.979 |
+| 2.0.5 | affine | 0.981 | 0.951 | 0.979 |
+| | spline | 0.984 | 0.954 | 0.981 |
 
-Two posterior approximators were compared:
+- **All three parameters are recovered well and the posteriors are calibrated**: the rank ECDFs of all runs
+  stay inside the 95 % bands.
+- **The large advantage of the spline flow in the [report](report/SBI_Project.pdf) came mostly from a bug in
+  BayesFlow 2.0.4.** That version standardizes sequences wrongly, so the spectra reach the network
+  √256 = 16 times too small. With 2.0.5 the affine flow is almost as good.
+- The small difference that remains does not show that the spline is better: there is one seed per run,
+  and the spline run continues with the summary network of the affine run.
 
-Affine Coupling Flow
+The table shows retrained models; the report has 0.894 / 0.766 / 0.882 (affine) and
+0.985 / 0.956 / 0.982 (spline). All metrics and plots: [`notebooks/02_results.ipynb`](notebooks/02_results.ipynb).
 
-Spline Coupling Flow
+## Method
 
-The spline-based approach showed superior calibration and parameter recovery.
+| Step | Choice | Settings |
+|---|---|---|
+| Prior | H₀ ~ U(30, 100), Ωₘ ~ U(0.1, 0.6), nₛ ~ U(0.8, 1.5) | `configs/prior.yaml` |
+| Simulator | log₁₀ P(k) from CAMB at 256 wavenumbers, plus Gaussian noise with standard deviation 0.2 | `configs/simulator.yaml` |
+| Networks | 1D CNN (spectrum → 32 numbers), then a coupling flow with 6 layers | `configs/model.yaml` |
+| Training | 10 000 spectra, 200 epochs of 79 batches of 128, Adam | `configs/training.yaml` |
+| Evaluation | 1000 posterior draws for each of 1000 test spectra | `configs/evaluation.yaml` |
 
-🧠 Methodology
-1. Data Generation
+## Setup
 
-Prior distributions (independent, uniform):
+Python 3.11, with the exact package versions of the results:
 
-H₀ ∼ U(30, 100)
+```bash
+python3.11 -m venv .venv
+.venv/bin/python -m pip install -e ".[dev]" -c requirements-lock.txt
+source .venv/bin/activate
+```
 
-Ωₘ ∼ U(0.1, 0.6)
+The results depend on the BayesFlow version. For the runs of the report (`experiments/01_coupling_bf204`),
+make a second environment and run `python -m pip install bayesflow==2.0.4` in it afterwards. The scripts
+stop if the version does not fit.
 
-nₛ ∼ U(0.8, 1.5)
+## Use a trained model
 
-Simulator:
-CAMB (2025) generates Pθ(k) over K = 256 logarithmically spaced wavenumber values.
+```python
+from cosmo_abi.config import Paths
+from cosmo_abi.datasets import load_split
+from cosmo_abi.experiments import Run
 
-Noise model:
-Add Gaussian noise in log10-space
-ε ∼ 𝒩(0, 0.2·Iₖ)
+test_data = load_split(Paths.from_yaml().original_data, "test", max_n=5)
+estimator = Run("experiments/02_coupling_bf205/r02_spline").load_estimator()
+draws = estimator.sample(test_data, num_samples=1000)   # {"H0": (5, 1000, 1), "Omega_m": ..., "n_s": ...}
+```
 
-Observation:
+## Reproduce
 
-y = log10(Pθ(k)) + ε
+```bash
+# metrics and plots of a trained model (1-2 minutes)
+python scripts/evaluate.py experiments/02_coupling_bf205/r02_spline
 
-2. NPE Framework (BayesFlow)
+# train and evaluate both flows again, into a new folder (about 35 minutes on a laptop CPU)
+python scripts/run_hypothesis.py experiments/02_coupling_bf205 --out repeat
 
-Summary Network:
-1D CNN → latent 32-dim representation
+# one training with other settings
+python scripts/train.py --name shallow --set model.depth=3 --set epochs=50
 
-Inference Networks:
+# new data (hours at the full size; small sizes for a test)
+python scripts/simulate.py --name tiny --sizes 8 4 4 --seed 1
+```
 
-Affine coupling flow
+What repeats exactly, and what does not:
 
-Spline coupling flow
+- **Simulation**: the same seed gives the same data, whatever the number of workers. The data of the report
+  was made without a seed, so it is kept in [`data/original/`](data/original/README.md).
+- **Training**: with the same seed, the package gives the same losses as the original notebook
+  (`tests/regression/test_training.py`). Another computer rounds differently, so a repeated training
+  agrees closely but not digit for digit: training `02_coupling_bf205` again on a laptop changed the
+  correlations by at most 0.002 (the saved models were trained on Kaggle).
+- **Records**: every run folder holds its settings, seed, losses, git commit and package versions.
 
+## Repository
 
-Adapter: standardizes summaries and parameters
+```
+src/cosmo_abi/    the package
+  config.py         YamlConfig: YAML files <-> read-only config objects; Paths
+  prior.py          ParameterPrior
+  simulator.py      PowerSpectrumSimulator: parameters -> noisy spectrum
+  datasets.py       load and save training, validation and test data
+  networks.py       CNNSummaryNet, coupling flow
+  estimator.py      PosteriorEstimator: fit, sample, save, load
+  evaluation.py     metrics and diagnostic plots
+  experiments.py    HypothesisPlan, Run
+  plotting.py       plots of prior, spectra and losses
+configs/          default settings, one file per section
+scripts/          simulate.py, train.py, evaluate.py, run_hypothesis.py
+experiments/      one folder per plan (hypothesis.yaml), one run folder per model
+notebooks/        01 simulator, 02 results
+tests/            unit tests; regression tests against the original notebook
+data/original/    the data of the report
+report/           the report and its figures
+archive/          the original notebooks and the Kaggle training script
+```
 
-3. Training
+A variant is a change on the command line or in a plan, not a new file: `--set KEY=VALUE`.
 
-10k training samples, 1k validation samples
+## Tests
 
-Offline simulation
-
-200 epochs, 200 batches/epoch, batch size 128
-
-Optimization: Defaults from BayesFlow (Adam)
-
-✅ Diagnostics & Results
-🔹 Convergence
-
-Smooth decrease of NLL
-
-No overfitting
-
-Spline flow achieves lower NLL than affine
-
-🔹 Calibration (SBC)
-
-ECDF-difference curves within 95% bands
-
-Slight bias for Ωₘ in spline, but insignificant
-
-🔹 Parameter Recovery
-
-Correlation (true vs. posterior mean):
-
-| Parameter | Affine | Spline |
-| --------- | ------ | ------ |
-| H₀        | 0.894  | 0.985  |
-| Ωₘ        | 0.766  | 0.956  |
-| nₛ        | 0.882  | 0.982  |
-
-
-Spline flow clearly outperforms affine.
-
-
-
-Summary :
-
-- Built a simulation-based inference pipeline using BayesFlow and CAMB to generate noisy galaxy power spectra and estimate joint posteriors for (H₀, Ωₘ, nₛ).
-
-- Improved model fit by 31.46% in negative log-likelihood, demonstrating superior posterior learning with spline-based flows.
-
-- Achieved high posterior recovery accuracy using spline flows, with strong correlations for H₀ (r = 0.985), Ωₘ (r = 0.956), and nₛ (r = 0.982), outperforming the affine baseline (r = 0.894, 0.766, 0.882).
-
-- Diagnosed inference quality via calibration plots and parameter recovery, confirming spline flows deliver lower variance, reduced bias, and tighter alignment with true cosmological parameters.
+```bash
+python -m pytest        # 31 tests, about 4 minutes; 2 are skipped, they need the other BayesFlow version
+ruff check
+```

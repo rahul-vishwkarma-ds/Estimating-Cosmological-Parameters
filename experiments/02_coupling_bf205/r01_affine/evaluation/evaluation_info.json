@@ -2,8 +2,8 @@
   "data_dir": "data/original",
   "n_test": 1000,
   "seed": 2025,
-  "seconds": 44.5,
-  "git": "f2e5659-dirty",
+  "seconds": 40.8,
+  "git": "b44da32",
   "versions": {
     "python": "3.11.18",
     "bayesflow": "2.0.5",
