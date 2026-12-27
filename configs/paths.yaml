@@ -1,0 +1,5 @@
+# Folders. Read by cosmo_abi.config.Paths. Relative paths are relative to the project root.
+
+original_data: data/original   # the data sets of the project report (in git; made without a seed)
+sim_dir: data/sim              # new data sets of scripts/simulate.py, one folder each (not in git)
+experiments_dir: experiments   # one folder per plan, one run folder per setting

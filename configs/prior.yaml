@@ -1,0 +1,7 @@
+# Prior: independent uniform distributions, x ~ U(low, high). Read by cosmo_abi.prior.load_prior().
+# Order matters: with a fixed seed, the parameters are drawn in this order.
+
+parameters:
+  H0:      {low: 30.0, high: 100.0}   # Hubble constant, km/s/Mpc
+  Omega_m: {low: 0.1,  high: 0.6}     # total matter density
+  n_s:     {low: 0.8,  high: 1.5}     # spectral index of the primordial power spectrum

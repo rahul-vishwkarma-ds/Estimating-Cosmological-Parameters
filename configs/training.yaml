@@ -1,0 +1,12 @@
+# Training. Read by cosmo_abi.estimator.TrainingConfig.
+
+inference_variables: [H0, Omega_m, n_s]                  # parameters to infer, in this order
+standardize: [summary_variables, inference_variables]    # z-scored inside the model
+
+batch_size: 128           # 10 000 training spectra -> 79 steps per epoch
+epochs: 200
+
+# Adam: linear warm-up from 0.1 * initial_lr, then cosine decay to 0 (the BayesFlow default)
+initial_lr: 5.0e-4
+warmup_fraction: 0.05     # share of all steps used for the warm-up
+clipnorm: 1.5             # gradient clipping

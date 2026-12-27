@@ -1,0 +1,18 @@
+# Networks. Read by cosmo_abi.networks.ModelConfig.
+#
+# These are the settings that were really trained. The original notebook (archive/Final.ipynb) also
+# passed num_coupling_layers=12, transform_net_units=[128, 128, 128] and permutation="shuffle", but
+# BayesFlow has no such options and ignored them: both flows had 6 layers with the default subnets
+# [128, 128], and the affine flow had no permutation between its layers.
+
+# Summary network: 1D CNN that turns the 256 values of a spectrum into summary_dim numbers.
+summary_dim: 32
+summary_filters: [32, 64, 32]
+kernel_size: 3
+
+# Inference network: coupling flow.
+coupling_transform: spline   # affine or spline
+depth: 6                     # number of coupling layers
+permutation: random          # between the layers: random, orthogonal, swap or null (none)
+use_actnorm: true
+subnet_widths: [128, 128]    # MLP inside each coupling layer

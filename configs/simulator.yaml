@@ -1,0 +1,12 @@
+# Simulator: theta -> log10 P(k) + noise, with CAMB. Read by cosmo_abi.simulator.SimulatorConfig.
+
+omega_b: 0.05        # baryon density (fixed); cold dark matter = Omega_m - omega_b
+redshift: 0.0
+nonlinear: false     # linear matter power spectrum
+
+# n_k wavenumbers, equally spaced in log10 k; k in h/Mpc, P(k) in (Mpc/h)^3
+log10_k_min: -4.0
+log10_k_max: 1.0
+n_k: 256
+
+noise_sigma: 0.2     # standard deviation of the Gaussian noise added to log10 P(k)

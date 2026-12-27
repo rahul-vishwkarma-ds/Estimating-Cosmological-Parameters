@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cosmo-abi"
+version = "0.1.0"
+description = "Estimating cosmological parameters from galaxy power spectra with amortized Bayesian inference"
+authors = [{ name = "Rahul Vishwkarma" }, { name = "Maria Levina" }]
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "numpy",
+    "camb",
+    # 2.0.4 is the version of the report; 2.0.6 and later turn dropout on inside the flow
+    "bayesflow>=2.0.4,<2.0.6",
+    "keras>=3.0",
+    "tensorflow",
+    "matplotlib",
+    "pandas",
+    "pyyaml",
+    "tqdm",
+]
+
+[project.optional-dependencies]
+dev = ["ipykernel", "nbclient", "nbformat", "pytest", "ruff"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+src = ["src"]
+extend-exclude = ["notebooks", "archive"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]   # pycodestyle, pyflakes, import order, bugbear, pyupgrade
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/simulate.py" = ["E402"]   # OMP_NUM_THREADS must be set before camb is imported
+"scripts/evaluate.py" = ["E402"]   # matplotlib.use() before the plotting imports

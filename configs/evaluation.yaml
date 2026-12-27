@@ -1,0 +1,4 @@
+# Evaluation on simulated test spectra. Read by cosmo_abi.evaluation.EvaluationConfig.
+
+num_samples: 1000   # posterior draws per test spectrum
+seed: null          # seed of the posterior draws; null = the seed of the training run
