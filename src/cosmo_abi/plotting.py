@@ -1,7 +1,8 @@
 """
 plotting.py
 ===========
-Plots of the prior, of simulated spectra and of the training loss. Each function returns the figure.
+Plots of the prior and of simulated spectra. Each function returns the figure.
+The loss and the diagnostics are BayesFlow's own plots: evaluation.py.
 """
 
 import matplotlib.pyplot as plt
@@ -30,20 +31,6 @@ def plot_spectrum(k, clean, noisy):
     axis.plot(np.log10(k), np.ravel(clean), label="without noise")
     axis.set(xlabel=r"$\log_{10} k$  [$h$/Mpc]", ylabel=r"$\log_{10} P(k)$  [(Mpc/$h$)$^3$]")
     axis.legend()
-    axis.grid(alpha=0.3)
-    figure.tight_layout()
-    return figure
-
-
-def plot_losses(histories):
-    """Validation loss (solid) and training loss (dotted) of one or more runs, {label: history}."""
-    figure, axis = plt.subplots(figsize=(8, 4))
-    for label, history in histories.items():
-        epochs = np.arange(1, len(history["loss"]) + 1)
-        line, = axis.plot(epochs, history["val_loss"], label=label)
-        axis.plot(epochs, history["loss"], ls=":", color=line.get_color())
-    axis.set(xlabel="epoch", ylabel="negative log-likelihood")
-    axis.legend(title="validation (dotted: training)")
     axis.grid(alpha=0.3)
     figure.tight_layout()
     return figure

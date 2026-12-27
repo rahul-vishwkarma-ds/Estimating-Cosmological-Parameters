@@ -16,12 +16,16 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+import matplotlib
+
+matplotlib.use("Agg")   # save figures only, no windows
+
 from cosmo_abi.config import Paths, parse_key_values, split_sections
 from cosmo_abi.datasets import load_info, load_split
 from cosmo_abi.estimator import PosteriorEstimator, TrainingConfig, set_seed
+from cosmo_abi.evaluation import save_loss_plot
 from cosmo_abi.experiments import Run, git_describe, package_versions, relative_to_project, write_json
 from cosmo_abi.networks import ModelConfig
-from cosmo_abi.plotting import plot_losses
 
 
 def parse_args(argv=None):
@@ -72,7 +76,7 @@ def main():
 
     estimator.save(run.model_path)
     write_json(run.dir / "history.json", history)
-    plot_losses({run.name: history}).savefig(run.dir / "loss.png", dpi=150)
+    save_loss_plot(history, run.dir / "loss.png")
     write_json(run.dir / "run_info.json", {
         "created": f"{datetime.now():%Y-%m-%dT%H:%M:%S}", "seed": args.seed,
         "data_dir": relative_to_project(args.data_dir), "data_seed": load_info(args.data_dir).get("seed"),

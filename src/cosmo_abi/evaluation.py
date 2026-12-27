@@ -2,15 +2,18 @@
 evaluation.py
 =============
 How good are the posteriors on simulated test spectra, where the true parameters are known?
+All plots are the ones of BayesFlow (bf.diagnostics.plots), with the settings of the original notebook.
 
     draws = estimator.sample(test_data, num_samples=1000)
     metrics = compute_metrics(draws, test_data)      # {"correlation": {"H0": 0.98, ...}, ...}
     save_diagnostics(draws, test_data, out_dir)      # calibration_ecdf.png, recovery.png, ...
+    save_loss_plot(history, out_dir / "loss.png")     # history: {"loss": [...], "val_loss": [...]}
 """
 
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
+from types import SimpleNamespace
 from typing import ClassVar
 
 import bayesflow as bf
@@ -83,3 +86,11 @@ def save_diagnostics(draws, truth, out_dir):
         figure = plot(estimates=draws, targets=targets)
         figure.savefig(out_dir / f"{name}.png", dpi=150, bbox_inches="tight")
         plt.close(figure)
+
+
+def save_loss_plot(history, path):
+    """Save BayesFlow's plot of the training and validation loss; history as in history.json."""
+    # BayesFlow expects the History object of Keras, whose losses are in its attribute `history`
+    figure = bf.diagnostics.plots.loss(SimpleNamespace(history=history), **FIGURE)
+    figure.savefig(path, dpi=150, bbox_inches="tight")
+    plt.close(figure)

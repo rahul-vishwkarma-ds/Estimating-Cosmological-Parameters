@@ -41,4 +41,4 @@ select = ["E", "F", "W", "I", "B", "UP"]   # pycodestyle, pyflakes, import order
 
 [tool.ruff.lint.per-file-ignores]
 "scripts/simulate.py" = ["E402"]   # OMP_NUM_THREADS must be set before camb is imported
-"scripts/evaluate.py" = ["E402"]   # matplotlib.use() before the plotting imports
+"scripts/{train,evaluate}.py" = ["E402"]   # matplotlib.use() before the plotting imports

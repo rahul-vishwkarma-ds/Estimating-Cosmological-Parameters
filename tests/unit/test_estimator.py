@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from cosmo_abi.estimator import PosteriorEstimator, TrainingConfig, set_seed
-from cosmo_abi.evaluation import compute_metrics, save_diagnostics
+from cosmo_abi.evaluation import compute_metrics, save_diagnostics, save_loss_plot
 from cosmo_abi.networks import ModelConfig
 
 
@@ -63,7 +63,8 @@ def test_draws_repeat_with_the_seed_and_can_be_evaluated(estimator, data, tmp_pa
     assert set(metrics) == {"correlation", "nrmse", "calibration_error", "contraction"}
     assert set(metrics["nrmse"]) == {"H0", "Omega_m", "n_s"}
     save_diagnostics(draws[0], data, tmp_path)
-    assert (tmp_path / "recovery.png").exists()
+    save_loss_plot({"loss": [2.0, 1.0], "val_loss": [2.1, 1.2]}, tmp_path / "loss.png")
+    assert (tmp_path / "recovery.png").exists() and (tmp_path / "loss.png").exists()
 
 
 def test_options_bayesflow_would_ignore_are_errors():

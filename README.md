@@ -104,9 +104,9 @@ src/cosmo_abi/    the package
   datasets.py       load and save training, validation and test data
   networks.py       CNNSummaryNet, coupling flow
   estimator.py      PosteriorEstimator: fit, sample, save, load
-  evaluation.py     metrics and diagnostic plots
+  evaluation.py     metrics; loss and diagnostic plots of BayesFlow
   experiments.py    HypothesisPlan, Run
-  plotting.py       plots of prior, spectra and losses
+  plotting.py       plots of prior and spectra
 configs/          default settings, one file per section
 scripts/          simulate.py, train.py, evaluate.py, run_hypothesis.py
 experiments/      one folder per plan (hypothesis.yaml), one run folder per model
