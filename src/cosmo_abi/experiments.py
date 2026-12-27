@@ -148,11 +148,15 @@ def relative_to_project(path):
 
 
 def git_describe():
-    """Commit of the code, with '-dirty' if there are uncommitted changes; 'unknown' without git."""
+    """Commit of the code, with '-dirty' if src/, scripts/ or configs/ have uncommitted changes;
+    'unknown' without git."""
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=PROJECT_ROOT, capture_output=True, text=True,
+                              check=True).stdout.strip()
+
     try:
-        out = subprocess.run(["git", "describe", "--always", "--dirty"], cwd=PROJECT_ROOT,
-                             capture_output=True, text=True, check=True)
-        return out.stdout.strip()
+        changed = git("status", "--porcelain", "--", "src", "scripts", "configs")
+        return git("rev-parse", "--short", "HEAD") + ("-dirty" if changed else "")
     except (OSError, subprocess.CalledProcessError):
         return "unknown"
 
