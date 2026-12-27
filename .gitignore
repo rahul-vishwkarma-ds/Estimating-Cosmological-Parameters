@@ -1,0 +1,22 @@
+# Virtual environments
+.venv*/
+
+# Simulated data (made again with scripts/simulate.py); data/original is kept in git
+data/sim/
+
+# Large arrays of the runs; the trained models (model.keras) are kept in git
+experiments/**/*.npz
+experiments/**/original/
+
+# Python, notebooks and tools
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+*.egg-info/
+build/
+.pytest_cache/
+.ruff_cache/
+
+# IDE settings
+.idea/
+.vscode/

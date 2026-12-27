@@ -1,0 +1,50 @@
+{
+  "seed": 2025,
+  "epochs": 200,
+  "versions": {
+    "python": "3.11.18",
+    "bayesflow": "2.0.4",
+    "keras": "3.11.1",
+    "tensorflow": "2.19.1",
+    "numpy": "1.26.4"
+  },
+  "models": {
+    "affine": {
+      "r": {
+        "H0": 0.8838760081603688,
+        "Omega_m": 0.730385321285422,
+        "n_s": 0.8687160367570849
+      },
+      "final_loss": -2.1772654056549072,
+      "final_val_loss": -2.1963188648223877,
+      "steps_per_epoch": 79,
+      "coupling_layers": 6,
+      "layer_kinds": [
+        "ActNorm",
+        "DualCoupling"
+      ],
+      "reload_ok": true,
+      "reload_error": null,
+      "minutes_since_start": 15.1
+    },
+    "spline": {
+      "r": {
+        "H0": 0.9808874594487507,
+        "Omega_m": 0.9524678191827171,
+        "n_s": 0.9792492865784738
+      },
+      "final_loss": -2.970569133758545,
+      "final_val_loss": -2.943173885345459,
+      "steps_per_epoch": 79,
+      "coupling_layers": 6,
+      "layer_kinds": [
+        "ActNorm",
+        "DualCoupling",
+        "RandomPermutation"
+      ],
+      "reload_ok": true,
+      "reload_error": null,
+      "minutes_since_start": 37.7
+    }
+  }
+}
