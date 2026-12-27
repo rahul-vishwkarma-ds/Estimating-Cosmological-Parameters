@@ -1,0 +1,8 @@
+statement: Everything runs on Kaggle (simulation, training, evaluation); the results mean nothing.
+bayesflow: 2.0.4
+data: data/sim/smoke
+simulate: {seed: 1, sizes: [8, 4, 4]}
+seed: 1
+runs:
+  r01_affine: {model: {coupling_transform: affine, permutation: null}, training: {epochs: 1}}
+  r02_spline: {training: {epochs: 1}, summary_from: r01_affine}

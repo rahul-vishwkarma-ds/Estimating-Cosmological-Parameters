@@ -19,7 +19,7 @@ def write_plan(folder, **changes):
 def test_plans_of_the_project_are_valid(path):
     plan = HypothesisPlan.from_folder(path.parent)
     assert plan.runs["r02_spline"].summary_from == "r01_affine"
-    assert (PROJECT_ROOT / plan.data).is_dir()
+    assert plan.simulate or (PROJECT_ROOT / plan.data).is_dir()
 
 
 def test_plan_errors(tmp_path):
@@ -51,3 +51,14 @@ def test_changes_survive_the_command_line():
 
 def test_new_runs_are_numbered(tmp_path):
     assert [Run.create(tmp_path, "x").name for _ in range(2)] == ["r01_x", "r02_x"]
+
+
+def test_plan_simulates_missing_data_and_checks_existing(tmp_path):
+    plan = HypothesisPlan.from_folder(write_plan(
+        tmp_path, data="data/sim/no_such_data", simulate={"seed": 3, "sizes": [8, 4, 4]}))
+    assert commands(plan, tmp_path)[0][-8:] == ["--name", "no_such_data", "--seed", "3",
+                                                "--sizes", "8", "4", "4"]
+    sizes = {"training": 8, "validation": 4, "test": 4}
+    plan.simulate.check({"seed": 3, "sizes": sizes, "changes": []})
+    with pytest.raises(ValueError, match="other settings"):
+        plan.simulate.check({"seed": 4, "sizes": sizes, "changes": []})

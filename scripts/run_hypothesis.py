@@ -1,8 +1,9 @@
 """
 run_hypothesis.py
 =================
-Trains and evaluates every run of a plan (experiments/<plan>/hypothesis.yaml). Finished steps are
-skipped, so a stopped plan continues where it was.
+Simulates the data of a plan (experiments/<plan>/hypothesis.yaml) if the plan says how and the data does
+not exist yet, then trains and evaluates every run. Finished steps are skipped, so a stopped plan
+continues where it was. On Kaggle instead of here: scripts/kaggle_submit.py.
 
     python scripts/run_hypothesis.py experiments/02_coupling_bf205 --dry-run          # show the commands
     python scripts/run_hypothesis.py experiments/02_coupling_bf205 --out /tmp/repeat  # train again elsewhere
@@ -18,7 +19,8 @@ from pathlib import Path
 
 import yaml
 
-from cosmo_abi.config import PROJECT_ROOT
+from cosmo_abi.config import PROJECT_ROOT, Paths
+from cosmo_abi.datasets import load_info
 from cosmo_abi.experiments import HypothesisPlan, Run
 
 SCRIPTS = Path(__file__).resolve().parent
@@ -33,9 +35,25 @@ def set_items(changes, prefix=""):
     return items
 
 
+def simulate_command(plan):
+    """The command that makes the data of the plan."""
+    data_dir = PROJECT_ROOT / plan.data
+    if data_dir.parent != Paths.from_yaml().sim_dir:
+        raise ValueError(f"simulated data belongs into {Paths.from_yaml().sim_dir}, not {data_dir}")
+    items = [item for change in plan.simulate.changes for item in ("--set", change)]
+    return [sys.executable, str(SCRIPTS / "simulate.py"), "--name", data_dir.name,
+            "--seed", str(plan.simulate.seed), "--sizes", *map(str, plan.simulate.sizes), *items]
+
+
 def commands(plan, out_dir):
     """The commands still to run, in order."""
     steps = []
+    if plan.simulate:
+        info = load_info(PROJECT_ROOT / plan.data)
+        if info:
+            plan.simulate.check(info)
+        else:
+            steps.append(simulate_command(plan))
     for label, run_plan in plan.runs.items():
         run = Run(out_dir / label)
         if not run.is_trained:

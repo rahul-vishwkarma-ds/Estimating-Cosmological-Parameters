@@ -45,9 +45,11 @@ def test_training_is_identical_to_the_notebook(eager):
 def test_saved_models_give_the_recorded_correlations(plan, label):
     if package_versions()["bayesflow"] != plan.bayesflow:
         pytest.skip(f"needs bayesflow=={plan.bayesflow}")
+    run = Run(plan.folder / label)
+    if not run.is_evaluated or not (PROJECT_ROOT / plan.data).is_dir():
+        pytest.skip("not run yet, or its simulated data is not on this computer")
     from cosmo_abi.evaluation import correlation
 
-    run = Run(plan.folder / label)
     test_data = load_split(PROJECT_ROOT / plan.data, "test")
     set_seed(plan.seed)
     r = correlation(run.load_estimator().sample(test_data, num_samples=100), test_data)

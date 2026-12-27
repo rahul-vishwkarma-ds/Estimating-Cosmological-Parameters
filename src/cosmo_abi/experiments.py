@@ -24,6 +24,7 @@ import yaml
 from cosmo_abi.config import PROJECT_ROOT
 
 PACKAGES = ("bayesflow", "keras", "tensorflow", "numpy", "camb")
+COMMIT_FILE = "COMMIT"
 RUN_LABEL = re.compile(r"r\d\d_\w+")
 
 
@@ -37,6 +38,21 @@ class RunPlan:
 
 
 @dataclass(frozen=True)
+class SimulationPlan:
+    """How scripts/simulate.py makes the data of a plan."""
+
+    seed: int
+    sizes: tuple[int, int, int]   # training, validation, test
+    changes: tuple[str, ...] = ()   # KEY=VALUE, as for --set
+
+    def check(self, info):
+        """Stop if existing data (its simulation_info.json) was simulated differently."""
+        found = (info.get("seed"), tuple(info.get("sizes", {}).values()), tuple(info.get("changes", ())))
+        if found != (self.seed, self.sizes, self.changes):
+            raise ValueError(f"the data was simulated with other settings: {found}, the plan has {self}")
+
+
+@dataclass(frozen=True)
 class HypothesisPlan:
     """experiments/<plan>/hypothesis.yaml: what is compared, on which data, with which BayesFlow."""
 
@@ -46,6 +62,7 @@ class HypothesisPlan:
     data: str        # folder of the data set, relative to the project root
     seed: int
     runs: dict[str, RunPlan]
+    simulate: SimulationPlan | None = None   # None: the data exists already
 
     def __post_init__(self):
         done = []
@@ -62,6 +79,9 @@ class HypothesisPlan:
         folder = Path(folder)
         raw = yaml.safe_load((folder / "hypothesis.yaml").read_text())
         runs = {label: RunPlan(**(changes or {})) for label, changes in raw.pop("runs").items()}
+        if raw.get("simulate"):
+            values = {k: tuple(v) if isinstance(v, list) else v for k, v in raw["simulate"].items()}
+            raw["simulate"] = SimulationPlan(**values)
         return cls(folder=folder, runs=runs, **raw)
 
     def check_bayesflow(self):
@@ -149,7 +169,7 @@ def relative_to_project(path):
 
 def git_describe():
     """Commit of the code, with '-dirty' if src/, scripts/ or configs/ have uncommitted changes;
-    'unknown' without git."""
+    without git (code sent to Kaggle by scripts/kaggle_submit.py): the commit in the COMMIT file."""
     def git(*args):
         return subprocess.run(["git", *args], cwd=PROJECT_ROOT, capture_output=True, text=True,
                               check=True).stdout.strip()
@@ -158,7 +178,8 @@ def git_describe():
         changed = git("status", "--porcelain", "--", "src", "scripts", "configs")
         return git("rev-parse", "--short", "HEAD") + ("-dirty" if changed else "")
     except (OSError, subprocess.CalledProcessError):
-        return "unknown"
+        commit_file = PROJECT_ROOT / COMMIT_FILE
+        return commit_file.read_text().strip() if commit_file.exists() else "unknown"
 
 
 def package_versions():
