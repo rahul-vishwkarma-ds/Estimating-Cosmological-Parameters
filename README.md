@@ -12,25 +12,44 @@ for a new spectrum takes a fraction of a second.
 
 ## Results
 
-Correlation of posterior mean and true value on 1000 simulated test spectra:
+Correlation of posterior mean and true value on 1000 simulated test spectra (plans 03 to 06, early stopping
+with patience 50):
 
-| BayesFlow | Coupling flow | H₀ | Ωₘ | nₛ |
-|---|---|---|---|---|
-| 2.0.4 (used in the report) | affine | 0.884 | 0.730 | 0.869 |
-| | spline | 0.981 | 0.952 | 0.979 |
-| 2.0.5 | affine | 0.981 | 0.951 | 0.979 |
-| | spline | 0.984 | 0.954 | 0.981 |
+| BayesFlow | Data | Coupling flow | H₀ | Ωₘ | nₛ |
+|---|---|---|---|---|---|
+| 2.0.4 | report | affine | 0.881 | 0.727 | 0.872 |
+|  |  | spline, CNN of the affine run | 0.984 | 0.954 | 0.982 |
+|  |  | spline, new CNN | 0.881 | 0.751 | 0.874 |
+|  | new | affine | 0.976 | 0.951 | 0.979 |
+|  |  | spline, CNN of the affine run | 0.982 | 0.951 | 0.982 |
+|  |  | spline, new CNN | 0.853 | 0.728 | 0.873 |
+| 2.0.5 | report | affine | 0.982 | 0.953 | 0.980 |
+|  |  | spline, CNN of the affine run \* | 0.965 | 0.912 | 0.958 |
+|  |  | spline, new CNN | 0.982 | 0.953 | 0.980 |
+|  | new | affine | 0.978 | 0.951 | 0.979 |
+|  |  | spline, CNN of the affine run \* | 0.973 | 0.946 | 0.977 |
+|  |  | spline, new CNN | 0.979 | 0.949 | 0.981 |
 
-- **All three parameters are recovered well and the posteriors are calibrated**: the rank ECDFs of all runs
-  stay inside the 95 % bands.
-- **The large advantage of the spline flow in the [report](report/SBI_Project.pdf) came mostly from a bug in
-  BayesFlow 2.0.4.** That version standardizes sequences wrongly, so the spectra reach the network
-  √256 = 16 times too small. With 2.0.5 the affine flow is almost as good.
-- The small difference that remains does not show that the spline is better: there is one seed per run,
-  and the spline run continues with the summary network of the affine run.
+\* Stopped too early (weights of epoch 43 and 58 of 200) and not calibrated. Without early stopping the first
+of them reached 0.984 / 0.954 / 0.981 (`experiments/02_coupling_bf205/r02_spline`).
 
-The table shows retrained models; the report has 0.894 / 0.766 / 0.882 (affine) and
-0.985 / 0.956 / 0.982 (spline). Full comparison, one page per run:
+- **The parameters are recovered well**: with BayesFlow 2.0.5 and a complete training, the correlations are
+  0.95 for Ωₘ and 0.98 for H₀ and nₛ, on the data of the report and on newly simulated data.
+- **The spline flow is not better by itself.** With 2.0.5, affine and spline flow are almost equal when each
+  trains its own CNN.
+- **The large advantage of the spline flow in the [report](report/SBI_Project.pdf) has two causes.**
+  BayesFlow 2.0.4 standardizes sequences wrongly, so the spectra reach the network √256 = 16 times too small.
+  Training a new CNN then often ends with a poor model, for both flows (three of four trainings; none of four
+  with 2.0.5). And the spline flow of the report did not start with a new CNN: it continued with the one
+  trained with the affine flow.
+- **Calibration does not show a poor model**: the rank ECDFs of those three stay inside the 95 % bands; their
+  posteriors are only wide.
+
+There is one training per setting, so small differences mean nothing. Plans 01 and 02 are the comparison of
+the report without early stopping: 0.884 / 0.730 / 0.869 (affine) and 0.981 / 0.952 / 0.979 (spline) with
+2.0.4. The report itself has 0.894 / 0.766 / 0.882 and 0.985 / 0.956 / 0.982.
+
+Full comparison, one page per run:
 [report on the affine and the spline flow](report/affine_vs_spline/affine_vs_spline_report.pdf)
 ([Markdown](report/affine_vs_spline/affine_vs_spline_report.md)); as a notebook:
 [`notebooks/02_results.ipynb`](notebooks/02_results.ipynb).
@@ -42,7 +61,7 @@ The table shows retrained models; the report has 0.894 / 0.766 / 0.882 (affine) 
 | Prior | H₀ ~ U(30, 100), Ωₘ ~ U(0.1, 0.6), nₛ ~ U(0.8, 1.5) | `configs/prior.yaml` |
 | Simulator | log₁₀ P(k) from CAMB at 256 wavenumbers, plus Gaussian noise with standard deviation 0.2 | `configs/simulator.yaml` |
 | Networks | 1D CNN (spectrum → 32 numbers), then a coupling flow with 6 layers | `configs/model.yaml` |
-| Training | 10 000 spectra, 200 epochs of 79 batches of 128, Adam | `configs/training.yaml` |
+| Training | 10 000 spectra, at most 200 epochs of 79 batches of 128, Adam, early stopping (patience 50) | `configs/training.yaml` |
 | Evaluation | 1000 posterior draws for each of 1000 test spectra | `configs/evaluation.yaml` |
 
 ## Setup
@@ -55,7 +74,7 @@ python3.11 -m venv .venv
 source .venv/bin/activate
 ```
 
-The results depend on the BayesFlow version. For the runs of the report (`experiments/01_coupling_bf204`),
+The results depend on the BayesFlow version. For the plans with `bf204` in their name,
 make a second environment and run `python -m pip install bayesflow==2.0.4` in it afterwards. The scripts
 stop if the version does not fit.
 
@@ -85,6 +104,16 @@ python scripts/train.py --name shallow --set model.depth=3 --set epochs=50
 
 # new data (hours at the full size; small sizes for a test)
 python scripts/simulate.py --name tiny --sizes 8 4 4 --seed 1
+```
+
+Plans 03 and 04 ran on Kaggle, with newly simulated data (needs the `kaggle` command with a login; everything
+there is private):
+
+```bash
+python scripts/kaggle_submit.py simulate experiments/04_new_data_bf205     # about 2 hours on 4 machines
+python scripts/kaggle_submit.py run experiments/04_new_data_bf205          # training and evaluation, 1 hour
+python scripts/kaggle_submit.py fetch experiments/04_new_data_bf205        # results
+python scripts/kaggle_submit.py fetch-data experiments/04_new_data_bf205   # data -> data/sim/
 ```
 
 What repeats exactly, and what does not:
@@ -127,6 +156,6 @@ A variant is a change on the command line or in a plan, not a new file: `--set K
 ## Tests
 
 ```bash
-python -m pytest        # 31 tests, about 4 minutes; 2 are skipped, they need the other BayesFlow version
+python -m pytest        # 53 tests, about 7 minutes; 10 are skipped, most need the other BayesFlow version
 ruff check
 ```

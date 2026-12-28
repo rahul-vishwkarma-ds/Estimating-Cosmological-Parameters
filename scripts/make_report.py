@@ -10,6 +10,7 @@ Plans that are not completely evaluated are left out. The PDF needs pdflatex. Th
 written here (FINDINGS): read it again when the numbers change.
 """
 
+import math
 import re
 import shutil
 import subprocess
@@ -46,19 +47,25 @@ PLOTS = {   # file in the run folder: (title, explanation)
 
 QUESTION = (
     "Does a spline coupling flow recover the cosmological parameters better than an affine coupling flow? "
-    "The project report said yes, clearly. It used BayesFlow 2.0.4, which standardises sequences wrongly: "
-    "it counts spectra instead of values, so the spectra reach the network √256 = 16 times too small. "
-    "BayesFlow 2.0.5 fixes this. The same comparison is therefore made with both versions.")
+    "The project report said yes, clearly. But it used BayesFlow 2.0.4, which standardises sequences wrongly "
+    "(the spectra reach the network √256 = 16 times too small; fixed in 2.0.5), and its spline flow "
+    "continued with the CNN already trained with the affine flow. Here the spline flow is also trained with "
+    "its own new CNN, with both versions, on the data of the report and on newly simulated data.")
 FINDINGS = (
-    ("The advantage of the spline flow came mostly from the software error.",
-     "With 2.0.4 the spline flow is far better, above all for Ωₘ. With 2.0.5 the affine flow is almost as "
-     "good for every parameter."),
-    ("Calibration did not reveal the error.",
-     "The affine posteriors of 2.0.4 are calibrated, but wide (low contraction): honest about knowing "
-     "little. Only the comparison of the two versions shows that the network, not the data, was the limit."),
-    ("The remaining difference is not evidence for the spline.",
-     "There is one training per setting, and the spline run continues with the summary network already "
-     "trained in the affine run."))
+    ("The spline flow is not better by itself.",
+     "With 2.0.5, affine (A) and spline with a new CNN (S) are almost equal on both data sets."),
+    ("With 2.0.4, training a new CNN is unreliable, for both flows.",
+     "Three of four such trainings ended with a poor model (correlation for Ωₘ 0.73 to 0.75): both flows on "
+     "the data of the report, only the spline flow on the new data. With 2.0.5 all four ended well. The spline "
+     "flow that continued with a trained CNN (S+) ended well both times: this explains the result of the "
+     "project report."),
+    ("Early stopping with patience 50 stopped two trainings too early.",
+     "Both are S+ with 2.0.5: the weights are from epoch 43 (NaN losses from epoch 79 on) and epoch 58, and "
+     "the posteriors are not calibrated. This is no evidence against S+: trained for all 200 epochs on the "
+     "data of the report, it was calibrated, with correlations of 0.984, 0.954 and 0.981."),
+    ("Calibration did not reveal the poor models.",
+     "Their calibration errors are at most 0.020, as for the good ones, but their posteriors are wide (low "
+     "contraction)."))
 
 PREAMBLE = r"""\documentclass[10pt,a4paper]{article}
 \usepackage[T1]{fontenc}
@@ -78,8 +85,8 @@ PREAMBLE = r"""\documentclass[10pt,a4paper]{article}
 \newcommand{\head}[1]{\vspace{5pt}{\large\bfseries\color{accent} #1}\par\vspace{-3pt}{\color{accent}\rule{\linewidth}{0.6pt}}\par\vspace{2pt}}
 \newcommand{\fig}[2]{\includegraphics[width=0.80\linewidth]{#1}\\[-1pt]{\footnotesize #2}\par\vspace{7pt}}
 \newcommand{\pairplot}[3]{%
-\begin{minipage}[t]{0.47\linewidth}\centering\includegraphics[width=\linewidth]{#1}\end{minipage}\hfill
-\begin{minipage}[t]{0.47\linewidth}\centering\includegraphics[width=\linewidth]{#2}\end{minipage}\par
+\begin{minipage}[t]{0.46\linewidth}\centering\includegraphics[width=\linewidth]{#1}\end{minipage}\hfill
+\begin{minipage}[t]{0.46\linewidth}\centering\includegraphics[width=\linewidth]{#2}\end{minipage}\par
 {\footnotesize #3}\par\vspace{3pt}}
 """
 
@@ -103,6 +110,8 @@ class ReportedRun:
         self.run = Run(plan.folder / label)
         self.flow, self.short, self.color = FLOWS[label]
         self.metrics, self.info, self.history = self.run.metrics, self.run.info, self.run.history
+        self.settings = yaml.safe_load((self.run.dir / "training.yaml").read_text())
+        self.epochs = self.settings["epochs"]
         self.path = f"{ROOT}/{plan.folder.relative_to(PROJECT_ROOT).as_posix()}/{label}"
 
     @property
@@ -111,14 +120,23 @@ class ReportedRun:
 
     def what_happened(self, other):
         loss, val = self.history["loss"], self.history["val_loss"]
-        best = min(val)
-        text = (f"The validation loss ended at {val[-1]:.2f} (training {loss[-1]:.2f}); its best value was "
-                f"{best:.2f} at epoch {val.index(best) + 1} of {len(val)}. ")
-        text += ("Training and validation loss stay close: no overfitting. " if val[-1] - loss[-1] < 0.1 else
-                 "The validation loss is clearly higher than the training loss: overfitting. ")
-        spikes = sum(value > val[-1] + 2 for value in val[50:])
+        epochs, valid = len(val), [value for value in val if math.isfinite(value)]
+        best = min(valid)
+        kept = self.info.get("kept_epoch", epochs)   # the epoch of the saved weights
+        text = f"The best validation loss was {best:.2f}, at epoch {val.index(best) + 1}. "
+        if len(valid) < epochs:
+            text += f"From epoch {len(valid) + 1} on the losses were NaN (not a number). "
+        if epochs < self.epochs:
+            text += (f"Early stopping ended the training at epoch {epochs} of {self.epochs}, before the learning "
+                     f"rate had become small; the weights are those of epoch {kept}. ")
+        else:
+            text += f"All {epochs} epochs were used; the weights are those of epoch {kept}. "
+        text += ("Training and validation loss stay close there: no overfitting. "
+                 if val[kept - 1] - loss[kept - 1] < 0.1 else
+                 "The validation loss is clearly higher than the training loss there: overfitting. ")
+        spikes = sum(value > best + 2 for value in valid[50:])
         if spikes:
-            text += f"After epoch 50 the validation loss jumped up by more than 2 in {spikes} epoch{'s' * (spikes > 1)}. "
+            text += f"After epoch 50 the validation loss was more than 2 above the best in {spikes} epoch{'s' * (spikes > 1)}. "
         lower = sum(self.metrics["nrmse"][name] < other.metrics["nrmse"][name] for name in PARAMETERS)
         amount = {0: "higher for all three parameters", 3: "lower for all three parameters"}.get(
             lower, f"lower for {lower} of 3 parameters")
@@ -130,7 +148,7 @@ def setup_rows(run):
     """(simulator and data, network and training) as lists of (name, text)."""
     sim, prior = SimulatorConfig.from_yaml(), load_prior()
     model = yaml.safe_load((run.run.dir / "model.yaml").read_text())
-    train = yaml.safe_load((run.run.dir / "training.yaml").read_text())
+    train, patience = run.settings, run.settings.get("patience")
     n_test = len(load_split(PROJECT_ROOT / run.plan.data, "test")["H0"])
     seed = run.info["data_seed"]
     network = "new" if not run.info["summary_from"] else "already trained in r01_affine"
@@ -153,7 +171,8 @@ def setup_rows(run):
                           f"{model['permutation'] or 'no'} permutation"),
         ("Optimiser", f"Adam, batch {train['batch_size']}, gradient clipping {train['clipnorm']}"),
         ("Learning rate", f"warm-up to {train['initial_lr']:g}, then cosine decay to 0"),
-        ("Epochs", f"{train['epochs']}, no early stopping"),
+        ("Epochs", f"at most {train['epochs']}, " + (
+            f"patience {patience}, best weights kept" if patience else "no early stopping")),
         ("Training", f"CPU, {run.info['seconds'] / 60:.0f} min, seed {run.info['seed']}"),
     ]
 
@@ -225,7 +244,7 @@ def tex_first_page(groups):
 
 \head{{Calibration \normalsize\mdseries(affine left, spline with new CNN right; inside the grey band = calibrated)}}
 \begingroup\centering
-{plots("calibration_ecdf", groups[:2])}
+{plots("calibration_ecdf", groups[:1])}
 \endgroup
 """
 
@@ -330,6 +349,7 @@ def main():
              for path in sorted(Paths.from_yaml().experiments_dir.glob("*/hypothesis.yaml"))]
     groups = [[ReportedRun(plan, label) for label in FLOWS] for plan in plans
               if all(Run(plan.folder / label).is_evaluated for label in FLOWS)]
+    groups.sort(key=lambda runs: runs[0].info["data_seed"] is not None)   # the data of the report first
     if not groups:
         raise SystemExit("no plan is completely evaluated")
     runs = with_reference(groups)

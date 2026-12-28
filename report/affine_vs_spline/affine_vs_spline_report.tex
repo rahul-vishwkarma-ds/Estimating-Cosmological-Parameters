@@ -9,6 +9,7 @@
 \definecolor{accent}{HTML}{1F3A7A}   % headings
 \definecolor{affine}{HTML}{D35400}
 \definecolor{spline}{HTML}{117A65}
+\definecolor{splineplus}{HTML}{7D3C98}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
@@ -16,67 +17,79 @@
 \newcommand{\head}[1]{\vspace{5pt}{\large\bfseries\color{accent} #1}\par\vspace{-3pt}{\color{accent}\rule{\linewidth}{0.6pt}}\par\vspace{2pt}}
 \newcommand{\fig}[2]{\includegraphics[width=0.80\linewidth]{#1}\\[-1pt]{\footnotesize #2}\par\vspace{7pt}}
 \newcommand{\pairplot}[3]{%
-\begin{minipage}[t]{0.49\linewidth}\centering\includegraphics[width=\linewidth]{#1}\end{minipage}\hfill
-\begin{minipage}[t]{0.49\linewidth}\centering\includegraphics[width=\linewidth]{#2}\end{minipage}\par
-{\footnotesize #3}\par\vspace{4pt}}
+\begin{minipage}[t]{0.46\linewidth}\centering\includegraphics[width=\linewidth]{#1}\end{minipage}\hfill
+\begin{minipage}[t]{0.46\linewidth}\centering\includegraphics[width=\linewidth]{#2}\end{minipage}\par
+{\footnotesize #3}\par\vspace{3pt}}
 
 \begin{document}
 
 {\LARGE\bfseries\color{accent} Coupling Flow: {\color{affine}Affine} vs.\ {\color{spline}Spline}}\par\vspace{2pt}
-{\small Rahul Vishwkarma \textperiodcentered{} Simulation-based inference project with Maria Levina, TU Dortmund University \textperiodcentered{} 27 December 2026}
+{\small Rahul Vishwkarma \textperiodcentered{} Simulation-based inference project with Maria Levina, TU Dortmund University \textperiodcentered{} 28 December 2026}
 
 \head{Question}
 \small
-Does a spline coupling flow recover the cosmological parameters better than an affine coupling flow? The project report said yes, clearly. It used BayesFlow 2.0.4, which standardises sequences wrongly: it counts spectra instead of values, so the spectra reach the network $\sqrt{256}$ = 16 times too small. BayesFlow 2.0.5 fixes this. The same comparison is therefore made with both versions.
+Does a spline coupling flow recover the cosmological parameters better than an affine coupling flow? The project report said yes, clearly. But it used BayesFlow 2.0.4, which standardises sequences wrongly (the spectra reach the network $\sqrt{256}$ = 16 times too small; fixed in 2.0.5), and its spline flow continued with the CNN already trained with the affine flow. Here the spline flow is also trained with its own new CNN, with both versions, on the data of the report and on newly simulated data.
 
 \head{Test-set comparison \normalsize\mdseries(1,000 test spectra, 1,000 posterior draws each)}
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}lcccccccc@{}}
- & \multicolumn{2}{c}{\textbf{\color{accent}Correlation}} & \multicolumn{2}{c}{\textbf{\color{accent}NRMSE}} & \multicolumn{2}{c}{\textbf{\color{accent}Calib. error}} & \multicolumn{2}{c}{\textbf{\color{accent}Contraction}} \\
-\textbf{\color{accent}Parameter} & {\color{affine}\textbf{A}} & {\color{spline}\textbf{S}} & {\color{affine}\textbf{A}} & {\color{spline}\textbf{S}} & {\color{affine}\textbf{A}} & {\color{spline}\textbf{S}} & {\color{affine}\textbf{A}} & {\color{spline}\textbf{S}} \\
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lcccccccccccc@{}}
+ & \multicolumn{3}{c}{\textbf{\color{accent}Correlation}} & \multicolumn{3}{c}{\textbf{\color{accent}NRMSE}} & \multicolumn{3}{c}{\textbf{\color{accent}Calib. error}} & \multicolumn{3}{c}{\textbf{\color{accent}Contraction}} \\
+\textbf{\color{accent}Parameter} & {\color{affine}\textbf{A}} & {\color{splineplus}\textbf{S+}} & {\color{spline}\textbf{S}} & {\color{affine}\textbf{A}} & {\color{splineplus}\textbf{S+}} & {\color{spline}\textbf{S}} & {\color{affine}\textbf{A}} & {\color{splineplus}\textbf{S+}} & {\color{spline}\textbf{S}} & {\color{affine}\textbf{A}} & {\color{splineplus}\textbf{S+}} & {\color{spline}\textbf{S}} \\
 \midrule
-\multicolumn{9}{@{}l}{\textit{BayesFlow 2.0.4, data of the project report}} \\
-Hubble constant $H_0$ & 0.884 & \textbf{0.981} & 0.191 & \textbf{0.085} & \textbf{0.006} & 0.009 & 0.856 & \textbf{0.964} \\
-Matter density $\Omega_m$ & 0.730 & \textbf{0.952} & 0.278 & \textbf{0.131} & \textbf{0.004} & 0.013 & 0.557 & \textbf{0.882} \\
-Spectral index $n_s$ & 0.869 & \textbf{0.979} & 0.198 & \textbf{0.086} & \textbf{0.005} & 0.009 & 0.787 & \textbf{0.951} \\
+\multicolumn{13}{@{}l}{\textit{BayesFlow 2.0.4, data of the project report}} \\
+Hubble constant $H_0$ & 0.881 & \textbf{0.984} & 0.881 & 0.196 & \textbf{0.074} & 0.196 & 0.014 & \textbf{0.009} & 0.020 & 0.842 & \textbf{0.978} & 0.850 \\
+Matter density $\Omega_m$ & 0.727 & \textbf{0.954} & 0.751 & 0.281 & \textbf{0.126} & 0.271 & 0.012 & \textbf{0.005} & 0.018 & 0.551 & \textbf{0.911} & 0.575 \\
+Spectral index $n_s$ & 0.872 & \textbf{0.982} & 0.874 & 0.196 & \textbf{0.079} & 0.195 & 0.007 & \textbf{0.003} & 0.005 & 0.794 & \textbf{0.960} & 0.792 \\
 \addlinespace[3pt]
-\multicolumn{9}{@{}l}{\textit{BayesFlow 2.0.5, data of the project report}} \\
-Hubble constant $H_0$ & 0.981 & \textbf{0.984} & 0.081 & \textbf{0.076} & 0.018 & \textbf{0.009} & 0.975 & \textbf{0.976} \\
-Matter density $\Omega_m$ & 0.951 & \textbf{0.954} & 0.128 & \textbf{0.124} & 0.011 & \textbf{0.005} & 0.897 & \textbf{0.908} \\
-Spectral index $n_s$ & 0.979 & \textbf{0.981} & 0.084 & \textbf{0.082} & 0.009 & \textbf{0.008} & 0.955 & 0.955 \\
+\multicolumn{13}{@{}l}{\textit{BayesFlow 2.0.5, data of the project report}} \\
+Hubble constant $H_0$ & 0.982 & 0.965 & 0.982 & \textbf{0.078} & 0.131 & 0.083 & 0.019 & 0.058 & \textbf{0.013} & \textbf{0.977} & 0.935 & 0.973 \\
+Matter density $\Omega_m$ & 0.953 & 0.912 & 0.953 & \textbf{0.124} & 0.191 & 0.127 & 0.012 & 0.057 & \textbf{0.006} & \textbf{0.901} & 0.728 & 0.898 \\
+Spectral index $n_s$ & 0.980 & 0.958 & 0.980 & \textbf{0.080} & 0.132 & 0.085 & 0.008 & 0.022 & \textbf{0.006} & \textbf{0.959} & 0.882 & 0.948 \\
+\addlinespace[3pt]
+\multicolumn{13}{@{}l}{\textit{BayesFlow 2.0.4, newly simulated data}} \\
+Hubble constant $H_0$ & 0.976 & \textbf{0.982} & 0.853 & 0.091 & \textbf{0.079} & 0.211 & 0.008 & \textbf{0.004} & 0.013 & 0.972 & \textbf{0.973} & 0.813 \\
+Matter density $\Omega_m$ & 0.951 & 0.951 & 0.728 & 0.130 & \textbf{0.128} & 0.280 & \textbf{0.007} & 0.009 & 0.017 & 0.915 & \textbf{0.917} & 0.609 \\
+Spectral index $n_s$ & 0.979 & \textbf{0.982} & 0.873 & 0.087 & \textbf{0.081} & 0.200 & \textbf{0.007} & 0.010 & 0.019 & 0.955 & \textbf{0.960} & 0.806 \\
+\addlinespace[3pt]
+\multicolumn{13}{@{}l}{\textit{BayesFlow 2.0.5, newly simulated data}} \\
+Hubble constant $H_0$ & 0.978 & 0.973 & \textbf{0.979} & 0.086 & 0.101 & \textbf{0.085} & 0.018 & 0.010 & \textbf{0.009} & \textbf{0.970} & 0.966 & 0.963 \\
+Matter density $\Omega_m$ & \textbf{0.951} & 0.946 & 0.949 & \textbf{0.130} & 0.154 & 0.131 & 0.010 & 0.011 & \textbf{0.008} & 0.902 & 0.844 & \textbf{0.907} \\
+Spectral index $n_s$ & 0.979 & 0.977 & \textbf{0.981} & 0.086 & 0.110 & \textbf{0.082} & 0.006 & 0.006 & \textbf{0.005} & 0.959 & 0.923 & \textbf{0.961} \\
 \midrule
-\textit{ideal value} & \multicolumn{2}{c}{\textit{1}} & \multicolumn{2}{c}{\textit{0}} & \multicolumn{2}{c}{\textit{0}} & \multicolumn{2}{c}{\textit{1}} \\
+\textit{ideal value} & \multicolumn{3}{c}{\textit{1}} & \multicolumn{3}{c}{\textit{0}} & \multicolumn{3}{c}{\textit{0}} & \multicolumn{3}{c}{\textit{1}} \\
 \bottomrule
 \end{tabular}
 
 \vspace{2pt}
-{\footnotesize {\color{affine}\textbf{A}} = affine, {\color{spline}\textbf{S}} = spline; bold = better of the two. Correlation of posterior mean and true value; NRMSE = error / prior range; contraction = 1 $-$ posterior variance / prior variance. One training per setting: descriptive results, no claim of statistical significance.}
+{\footnotesize {\color{affine}\textbf{A}} = affine, {\color{splineplus}\textbf{S+}} = spline, CNN of A, {\color{spline}\textbf{S}} = spline, new CNN; bold = best. Correlation of posterior mean and true value; NRMSE = error / prior range; contraction = 1 $-$ posterior variance / prior variance. One training per setting: descriptive results, no claim of statistical significance.}
 
 \head{Findings}
-\textbf{\color{accent}The advantage of the spline flow came mostly from the software error.} With 2.0.4 the spline flow is far better, above all for $\Omega_m$. With 2.0.5 the affine flow is almost as good for every parameter.
+\textbf{\color{accent}The spline flow is not better by itself.} With 2.0.5, affine (A) and spline with a new CNN (S) are almost equal on both data sets.
 
 \vspace{2pt}
-\textbf{\color{accent}Calibration did not reveal the error.} The affine posteriors of 2.0.4 are calibrated, but wide (low contraction): honest about knowing little. Only the comparison of the two versions shows that the network, not the data, was the limit.
+\textbf{\color{accent}With 2.0.4, training a new CNN is unreliable, for both flows.} Three of four such trainings ended with a poor model (correlation for $\Omega_m$ 0.73 to 0.75): both flows on the data of the report, only the spline flow on the new data. With 2.0.5 all four ended well. The spline flow that continued with a trained CNN (S+) ended well both times: this explains the result of the project report.
 
 \vspace{2pt}
-\textbf{\color{accent}The remaining difference is not evidence for the spline.} There is one training per setting, and the spline run continues with the summary network already trained in the affine run.
+\textbf{\color{accent}Early stopping with patience 50 stopped two trainings too early.} Both are S+ with 2.0.5: the weights are from epoch 43 (NaN losses from epoch 79 on) and epoch 58, and the posteriors are not calibrated. This is no evidence against S+: trained for all 200 epochs on the data of the report, it was calibrated, with correlations of 0.984, 0.954 and 0.981.
 
-\head{Recovery \normalsize\mdseries(affine left, spline right; panels $H_0$, $\Omega_m$, $n_s$)}
+\vspace{2pt}
+\textbf{\color{accent}Calibration did not reveal the poor models.} Their calibration errors are at most 0.020, as for the good ones, but their posteriors are wide (low contraction).
+
+\head{Recovery \normalsize\mdseries(affine left, spline with new CNN right; panels $H_0$, $\Omega_m$, $n_s$)}
 \begingroup\centering
-\pairplot{../../experiments/01_coupling_bf204/r01_affine/evaluation/recovery.png}{../../experiments/01_coupling_bf204/r02_spline/evaluation/recovery.png}{BayesFlow 2.0.4, data of the project report}
-\pairplot{../../experiments/02_coupling_bf205/r01_affine/evaluation/recovery.png}{../../experiments/02_coupling_bf205/r02_spline/evaluation/recovery.png}{BayesFlow 2.0.5, data of the project report}
+\pairplot{../../experiments/05_patience_bf204/r01_affine/evaluation/recovery.png}{../../experiments/05_patience_bf204/r03_spline_new_cnn/evaluation/recovery.png}{BayesFlow 2.0.4, data of the project report}
+\pairplot{../../experiments/06_patience_bf205/r01_affine/evaluation/recovery.png}{../../experiments/06_patience_bf205/r03_spline_new_cnn/evaluation/recovery.png}{BayesFlow 2.0.5, data of the project report}
 \endgroup
 
-\head{Calibration \normalsize\mdseries(affine left, spline right; inside the grey band = calibrated)}
+\head{Calibration \normalsize\mdseries(affine left, spline with new CNN right; inside the grey band = calibrated)}
 \begingroup\centering
-\pairplot{../../experiments/01_coupling_bf204/r01_affine/evaluation/calibration_ecdf.png}{../../experiments/01_coupling_bf204/r02_spline/evaluation/calibration_ecdf.png}{BayesFlow 2.0.4, data of the project report}
-\pairplot{../../experiments/02_coupling_bf205/r01_affine/evaluation/calibration_ecdf.png}{../../experiments/02_coupling_bf205/r02_spline/evaluation/calibration_ecdf.png}{BayesFlow 2.0.5, data of the project report}
+\pairplot{../../experiments/05_patience_bf204/r01_affine/evaluation/calibration_ecdf.png}{../../experiments/05_patience_bf204/r03_spline_new_cnn/evaluation/calibration_ecdf.png}{BayesFlow 2.0.4, data of the project report}
 \endgroup
 
 
 \newpage
-{\LARGE\bfseries\color{accent} Run 1 of 4: {\color{affine}01\_coupling\_bf204 / r01\_affine}}\par\vspace{2pt}
-{\small BayesFlow 2.0.4, data of the project report \textperiodcentered{} affine coupling flow}
+{\LARGE\bfseries\color{accent} Run 1 of 12: {\color{affine}05\_patience\_bf204 / r01\_affine}}\par\vspace{2pt}
+{\small BayesFlow 2.0.4, data of the project report \textperiodcentered{} coupling flow: affine}
 
 \head{Setup}
 \footnotesize
@@ -101,7 +114,7 @@ Summary net & 1D CNN, filters (32, 64, 32), 32 summaries; new \\
 Inference net & affine coupling flow, depth 6, MLP 2$\times$128, no permutation \\
 Optimiser & Adam, batch 128, gradient clipping 1.5 \\
 Learning rate & warm-up to 0.0005, then cosine decay to 0 \\
-Epochs & 200, no early stopping \\
+Epochs & at most 200, patience 50, best weights kept \\
 Training & CPU, 15 min, seed 2025 \\
 \bottomrule
 \end{tabularx}
@@ -111,31 +124,34 @@ Training & CPU, 15 min, seed 2025 \\
 \setlength{\tabcolsep}{5pt}
 \begin{tabular}{@{}lcccccccc@{}}
  & \multicolumn{2}{c}{\textbf{\color{accent}Correlation}} & \multicolumn{2}{c}{\textbf{\color{accent}NRMSE}} & \multicolumn{2}{c}{\textbf{\color{accent}Calib. error}} & \multicolumn{2}{c}{\textbf{\color{accent}Contraction}} \\
-\textbf{\color{accent}Parameter} & {\color{affine}run} & spline & {\color{affine}run} & spline & {\color{affine}run} & spline & {\color{affine}run} & spline \\
+\textbf{\color{accent}Parameter} & {\color{affine}A} & S & {\color{affine}A} & S & {\color{affine}A} & S & {\color{affine}A} & S \\
 \midrule
-Hubble constant $H_0$ & 0.884 & \textbf{0.981} & 0.191 & \textbf{0.085} & \textbf{0.006} & 0.009 & 0.856 & \textbf{0.964} \\
-Matter density $\Omega_m$ & 0.730 & \textbf{0.952} & 0.278 & \textbf{0.131} & \textbf{0.004} & 0.013 & 0.557 & \textbf{0.882} \\
-Spectral index $n_s$ & 0.869 & \textbf{0.979} & 0.198 & \textbf{0.086} & \textbf{0.005} & 0.009 & 0.787 & \textbf{0.951} \\
+Hubble constant $H_0$ & 0.881 & 0.881 & 0.196 & 0.196 & \textbf{0.014} & 0.020 & 0.842 & \textbf{0.850} \\
+Matter density $\Omega_m$ & 0.727 & \textbf{0.751} & 0.281 & \textbf{0.271} & \textbf{0.012} & 0.018 & 0.551 & \textbf{0.575} \\
+Spectral index $n_s$ & 0.872 & \textbf{0.874} & 0.196 & \textbf{0.195} & 0.007 & \textbf{0.005} & \textbf{0.794} & 0.792 \\
 \midrule
 \textit{ideal value} & \multicolumn{2}{c}{\textit{1}} & \multicolumn{2}{c}{\textit{0}} & \multicolumn{2}{c}{\textit{0}} & \multicolumn{2}{c}{\textit{1}} \\
 \bottomrule
 \end{tabular}
 
+\vspace{2pt}
+{\scriptsize\color{black!60}A = this run (affine); S = r03\_spline\_new\_cnn (spline, new CNN).}
+
 \vspace{4pt}
-\small \textbf{\color{accent}What happened.} The validation loss ended at $-$2.20 (training $-$2.18); its best value was $-$2.20 at epoch 193 of 200. Training and validation loss stay close: no overfitting. After epoch 50 the validation loss jumped up by more than 2 in 1 epoch. Compared with the spline flow of the same BayesFlow version, the NRMSE is higher for all three parameters.
+\small \textbf{\color{accent}What happened.} The best validation loss was $-$2.20, at epoch 193. All 200 epochs were used; the weights are those of epoch 193. Training and validation loss stay close there: no overfitting. Compared with the run r03\_spline\_new\_cnn, the NRMSE is higher for all three parameters.
 
 \head{Training and diagnostics on the test set \normalsize\mdseries(panels: $H_0$, $\Omega_m$, $n_s$)}
 \begingroup\centering
-\fig{../../experiments/01_coupling_bf204/r01_affine/loss.png}{\textbf{Loss:} negative log-likelihood per epoch, training and validation.}
-\fig{../../experiments/01_coupling_bf204/r01_affine/evaluation/recovery.png}{\textbf{Recovery:} posterior median and interval vs.\ true value; $r$ = correlation.}
-\fig{../../experiments/01_coupling_bf204/r01_affine/evaluation/calibration_ecdf.png}{\textbf{Calibration:} rank ECDF minus uniform; a curve inside the grey 95\,\% band means calibrated posteriors.}
-\fig{../../experiments/01_coupling_bf204/r01_affine/evaluation/z_score_contraction.png}{\textbf{Contraction vs.\ z-score:} good posteriors are narrow (contraction near 1) and unbiased ($|z|<2$).}
+\fig{../../experiments/05_patience_bf204/r01_affine/loss.png}{\textbf{Loss:} negative log-likelihood per epoch, training and validation.}
+\fig{../../experiments/05_patience_bf204/r01_affine/evaluation/recovery.png}{\textbf{Recovery:} posterior median and interval vs.\ true value; $r$ = correlation.}
+\fig{../../experiments/05_patience_bf204/r01_affine/evaluation/calibration_ecdf.png}{\textbf{Calibration:} rank ECDF minus uniform; a curve inside the grey 95\,\% band means calibrated posteriors.}
+\fig{../../experiments/05_patience_bf204/r01_affine/evaluation/z_score_contraction.png}{\textbf{Contraction vs.\ z-score:} good posteriors are narrow (contraction near 1) and unbiased ($|z|<2$).}
 \endgroup
 
 
 \newpage
-{\LARGE\bfseries\color{accent} Run 2 of 4: {\color{spline}01\_coupling\_bf204 / r02\_spline}}\par\vspace{2pt}
-{\small BayesFlow 2.0.4, data of the project report \textperiodcentered{} spline coupling flow}
+{\LARGE\bfseries\color{accent} Run 2 of 12: {\color{splineplus}05\_patience\_bf204 / r02\_spline}}\par\vspace{2pt}
+{\small BayesFlow 2.0.4, data of the project report \textperiodcentered{} coupling flow: spline, CNN of A}
 
 \head{Setup}
 \footnotesize
@@ -156,12 +172,12 @@ Folder & data/original (made without a seed) \\
 \multicolumn{2}{@{}l}{\textbf{\color{accent}Network and training}} \\
 \midrule
 BayesFlow & 2.0.4 (Keras 3.11.1, TensorFlow 2.19.1) \\
-Summary net & 1D CNN, filters (32, 64, 32), 32 summaries; continued from the affine run \\
+Summary net & 1D CNN, filters (32, 64, 32), 32 summaries; already trained in r01\_affine \\
 Inference net & spline coupling flow, depth 6, MLP 2$\times$128, random permutation \\
 Optimiser & Adam, batch 128, gradient clipping 1.5 \\
 Learning rate & warm-up to 0.0005, then cosine decay to 0 \\
-Epochs & 200, no early stopping \\
-Training & CPU, 23 min, seed 2025 \\
+Epochs & at most 200, patience 50, best weights kept \\
+Training & CPU, 26 min, seed 2025 \\
 \bottomrule
 \end{tabularx}
 \end{minipage}
@@ -170,31 +186,96 @@ Training & CPU, 23 min, seed 2025 \\
 \setlength{\tabcolsep}{5pt}
 \begin{tabular}{@{}lcccccccc@{}}
  & \multicolumn{2}{c}{\textbf{\color{accent}Correlation}} & \multicolumn{2}{c}{\textbf{\color{accent}NRMSE}} & \multicolumn{2}{c}{\textbf{\color{accent}Calib. error}} & \multicolumn{2}{c}{\textbf{\color{accent}Contraction}} \\
-\textbf{\color{accent}Parameter} & {\color{spline}run} & affine & {\color{spline}run} & affine & {\color{spline}run} & affine & {\color{spline}run} & affine \\
+\textbf{\color{accent}Parameter} & {\color{splineplus}S+} & A & {\color{splineplus}S+} & A & {\color{splineplus}S+} & A & {\color{splineplus}S+} & A \\
 \midrule
-Hubble constant $H_0$ & \textbf{0.981} & 0.884 & \textbf{0.085} & 0.191 & 0.009 & \textbf{0.006} & \textbf{0.964} & 0.856 \\
-Matter density $\Omega_m$ & \textbf{0.952} & 0.730 & \textbf{0.131} & 0.278 & 0.013 & \textbf{0.004} & \textbf{0.882} & 0.557 \\
-Spectral index $n_s$ & \textbf{0.979} & 0.869 & \textbf{0.086} & 0.198 & 0.009 & \textbf{0.005} & \textbf{0.951} & 0.787 \\
+Hubble constant $H_0$ & \textbf{0.984} & 0.881 & \textbf{0.074} & 0.196 & \textbf{0.009} & 0.014 & \textbf{0.978} & 0.842 \\
+Matter density $\Omega_m$ & \textbf{0.954} & 0.727 & \textbf{0.126} & 0.281 & \textbf{0.005} & 0.012 & \textbf{0.911} & 0.551 \\
+Spectral index $n_s$ & \textbf{0.982} & 0.872 & \textbf{0.079} & 0.196 & \textbf{0.003} & 0.007 & \textbf{0.960} & 0.794 \\
 \midrule
 \textit{ideal value} & \multicolumn{2}{c}{\textit{1}} & \multicolumn{2}{c}{\textit{0}} & \multicolumn{2}{c}{\textit{0}} & \multicolumn{2}{c}{\textit{1}} \\
 \bottomrule
 \end{tabular}
 
+\vspace{2pt}
+{\scriptsize\color{black!60}S+ = this run (spline, CNN of A); A = r01\_affine (affine).}
+
 \vspace{4pt}
-\small \textbf{\color{accent}What happened.} The validation loss ended at $-$2.94 (training $-$2.97); its best value was $-$2.95 at epoch 196 of 200. Training and validation loss stay close: no overfitting. After epoch 50 the validation loss jumped up by more than 2 in 14 epochs. Compared with the affine flow of the same BayesFlow version, the NRMSE is lower for all three parameters.
+\small \textbf{\color{accent}What happened.} The best validation loss was $-$3.07, at epoch 193. All 200 epochs were used; the weights are those of epoch 193. Training and validation loss stay close there: no overfitting. After epoch 50 the validation loss was more than 2 above the best in 4 epochs. Compared with the run r01\_affine, the NRMSE is lower for all three parameters.
 
 \head{Training and diagnostics on the test set \normalsize\mdseries(panels: $H_0$, $\Omega_m$, $n_s$)}
 \begingroup\centering
-\fig{../../experiments/01_coupling_bf204/r02_spline/loss.png}{\textbf{Loss:} negative log-likelihood per epoch, training and validation.}
-\fig{../../experiments/01_coupling_bf204/r02_spline/evaluation/recovery.png}{\textbf{Recovery:} posterior median and interval vs.\ true value; $r$ = correlation.}
-\fig{../../experiments/01_coupling_bf204/r02_spline/evaluation/calibration_ecdf.png}{\textbf{Calibration:} rank ECDF minus uniform; a curve inside the grey 95\,\% band means calibrated posteriors.}
-\fig{../../experiments/01_coupling_bf204/r02_spline/evaluation/z_score_contraction.png}{\textbf{Contraction vs.\ z-score:} good posteriors are narrow (contraction near 1) and unbiased ($|z|<2$).}
+\fig{../../experiments/05_patience_bf204/r02_spline/loss.png}{\textbf{Loss:} negative log-likelihood per epoch, training and validation.}
+\fig{../../experiments/05_patience_bf204/r02_spline/evaluation/recovery.png}{\textbf{Recovery:} posterior median and interval vs.\ true value; $r$ = correlation.}
+\fig{../../experiments/05_patience_bf204/r02_spline/evaluation/calibration_ecdf.png}{\textbf{Calibration:} rank ECDF minus uniform; a curve inside the grey 95\,\% band means calibrated posteriors.}
+\fig{../../experiments/05_patience_bf204/r02_spline/evaluation/z_score_contraction.png}{\textbf{Contraction vs.\ z-score:} good posteriors are narrow (contraction near 1) and unbiased ($|z|<2$).}
 \endgroup
 
 
 \newpage
-{\LARGE\bfseries\color{accent} Run 3 of 4: {\color{affine}02\_coupling\_bf205 / r01\_affine}}\par\vspace{2pt}
-{\small BayesFlow 2.0.5, data of the project report \textperiodcentered{} affine coupling flow}
+{\LARGE\bfseries\color{accent} Run 3 of 12: {\color{spline}05\_patience\_bf204 / r03\_spline\_new\_cnn}}\par\vspace{2pt}
+{\small BayesFlow 2.0.4, data of the project report \textperiodcentered{} coupling flow: spline, new CNN}
+
+\head{Setup}
+\footnotesize
+\begin{minipage}[t]{0.485\linewidth}
+\begin{tabularx}{\linewidth}[t]{@{}lL@{}}
+\multicolumn{2}{@{}l}{\textbf{\color{accent}Simulator and data}} \\
+\midrule
+Spectra & linear $\log_{10}$ $P(k)$ from CAMB at z = 0; 256 wavenumbers, $\log_{10}$ k from $-$4 to 1 (h/Mpc) \\
+Noise & Gaussian on $\log_{10}$ $P(k)$, $\sigma$ = 0.2 \\
+Prior & uniform: $H_0$ $\in$ [30, 100], $\Omega_m$ $\in$ [0.1, 0.6], $n_s$ $\in$ [0.8, 1.5] \\
+Data & 10,000 train, 1,000 val., 1,000 test \\
+Folder & data/original (made without a seed) \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\begin{tabularx}{\linewidth}[t]{@{}lL@{}}
+\multicolumn{2}{@{}l}{\textbf{\color{accent}Network and training}} \\
+\midrule
+BayesFlow & 2.0.4 (Keras 3.11.1, TensorFlow 2.19.1) \\
+Summary net & 1D CNN, filters (32, 64, 32), 32 summaries; new \\
+Inference net & spline coupling flow, depth 6, MLP 2$\times$128, random permutation \\
+Optimiser & Adam, batch 128, gradient clipping 1.5 \\
+Learning rate & warm-up to 0.0005, then cosine decay to 0 \\
+Epochs & at most 200, patience 50, best weights kept \\
+Training & CPU, 26 min, seed 2025 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+
+\head{Evaluation \normalsize\mdseries(1,000 test spectra, 1,000 posterior draws each)}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lcccccccc@{}}
+ & \multicolumn{2}{c}{\textbf{\color{accent}Correlation}} & \multicolumn{2}{c}{\textbf{\color{accent}NRMSE}} & \multicolumn{2}{c}{\textbf{\color{accent}Calib. error}} & \multicolumn{2}{c}{\textbf{\color{accent}Contraction}} \\
+\textbf{\color{accent}Parameter} & {\color{spline}S} & A & {\color{spline}S} & A & {\color{spline}S} & A & {\color{spline}S} & A \\
+\midrule
+Hubble constant $H_0$ & 0.881 & 0.881 & 0.196 & 0.196 & 0.020 & \textbf{0.014} & \textbf{0.850} & 0.842 \\
+Matter density $\Omega_m$ & \textbf{0.751} & 0.727 & \textbf{0.271} & 0.281 & 0.018 & \textbf{0.012} & \textbf{0.575} & 0.551 \\
+Spectral index $n_s$ & \textbf{0.874} & 0.872 & \textbf{0.195} & 0.196 & \textbf{0.005} & 0.007 & 0.792 & \textbf{0.794} \\
+\midrule
+\textit{ideal value} & \multicolumn{2}{c}{\textit{1}} & \multicolumn{2}{c}{\textit{0}} & \multicolumn{2}{c}{\textit{0}} & \multicolumn{2}{c}{\textit{1}} \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\scriptsize\color{black!60}S = this run (spline, new CNN); A = r01\_affine (affine).}
+
+\vspace{4pt}
+\small \textbf{\color{accent}What happened.} The best validation loss was $-$2.27, at epoch 193. All 200 epochs were used; the weights are those of epoch 193. Training and validation loss stay close there: no overfitting. After epoch 50 the validation loss was more than 2 above the best in 6 epochs. Compared with the run r01\_affine, the NRMSE is lower for all three parameters.
+
+\head{Training and diagnostics on the test set \normalsize\mdseries(panels: $H_0$, $\Omega_m$, $n_s$)}
+\begingroup\centering
+\fig{../../experiments/05_patience_bf204/r03_spline_new_cnn/loss.png}{\textbf{Loss:} negative log-likelihood per epoch, training and validation.}
+\fig{../../experiments/05_patience_bf204/r03_spline_new_cnn/evaluation/recovery.png}{\textbf{Recovery:} posterior median and interval vs.\ true value; $r$ = correlation.}
+\fig{../../experiments/05_patience_bf204/r03_spline_new_cnn/evaluation/calibration_ecdf.png}{\textbf{Calibration:} rank ECDF minus uniform; a curve inside the grey 95\,\% band means calibrated posteriors.}
+\fig{../../experiments/05_patience_bf204/r03_spline_new_cnn/evaluation/z_score_contraction.png}{\textbf{Contraction vs.\ z-score:} good posteriors are narrow (contraction near 1) and unbiased ($|z|<2$).}
+\endgroup
+
+
+\newpage
+{\LARGE\bfseries\color{accent} Run 4 of 12: {\color{affine}06\_patience\_bf205 / r01\_affine}}\par\vspace{2pt}
+{\small BayesFlow 2.0.5, data of the project report \textperiodcentered{} coupling flow: affine}
 
 \head{Setup}
 \footnotesize
@@ -219,7 +300,7 @@ Summary net & 1D CNN, filters (32, 64, 32), 32 summaries; new \\
 Inference net & affine coupling flow, depth 6, MLP 2$\times$128, no permutation \\
 Optimiser & Adam, batch 128, gradient clipping 1.5 \\
 Learning rate & warm-up to 0.0005, then cosine decay to 0 \\
-Epochs & 200, no early stopping \\
+Epochs & at most 200, patience 50, best weights kept \\
 Training & CPU, 15 min, seed 2025 \\
 \bottomrule
 \end{tabularx}
@@ -229,31 +310,34 @@ Training & CPU, 15 min, seed 2025 \\
 \setlength{\tabcolsep}{5pt}
 \begin{tabular}{@{}lcccccccc@{}}
  & \multicolumn{2}{c}{\textbf{\color{accent}Correlation}} & \multicolumn{2}{c}{\textbf{\color{accent}NRMSE}} & \multicolumn{2}{c}{\textbf{\color{accent}Calib. error}} & \multicolumn{2}{c}{\textbf{\color{accent}Contraction}} \\
-\textbf{\color{accent}Parameter} & {\color{affine}run} & spline & {\color{affine}run} & spline & {\color{affine}run} & spline & {\color{affine}run} & spline \\
+\textbf{\color{accent}Parameter} & {\color{affine}A} & S & {\color{affine}A} & S & {\color{affine}A} & S & {\color{affine}A} & S \\
 \midrule
-Hubble constant $H_0$ & 0.981 & \textbf{0.984} & 0.081 & \textbf{0.076} & 0.018 & \textbf{0.009} & 0.975 & \textbf{0.976} \\
-Matter density $\Omega_m$ & 0.951 & \textbf{0.954} & 0.128 & \textbf{0.124} & 0.011 & \textbf{0.005} & 0.897 & \textbf{0.908} \\
-Spectral index $n_s$ & 0.979 & \textbf{0.981} & 0.084 & \textbf{0.082} & 0.009 & \textbf{0.008} & 0.955 & 0.955 \\
+Hubble constant $H_0$ & 0.982 & 0.982 & \textbf{0.078} & 0.083 & 0.019 & \textbf{0.013} & \textbf{0.977} & 0.973 \\
+Matter density $\Omega_m$ & 0.953 & 0.953 & \textbf{0.124} & 0.127 & 0.012 & \textbf{0.006} & \textbf{0.901} & 0.898 \\
+Spectral index $n_s$ & 0.980 & 0.980 & \textbf{0.080} & 0.085 & 0.008 & \textbf{0.006} & \textbf{0.959} & 0.948 \\
 \midrule
 \textit{ideal value} & \multicolumn{2}{c}{\textit{1}} & \multicolumn{2}{c}{\textit{0}} & \multicolumn{2}{c}{\textit{0}} & \multicolumn{2}{c}{\textit{1}} \\
 \bottomrule
 \end{tabular}
 
+\vspace{2pt}
+{\scriptsize\color{black!60}A = this run (affine); S = r03\_spline\_new\_cnn (spline, new CNN).}
+
 \vspace{4pt}
-\small \textbf{\color{accent}What happened.} The validation loss ended at $-$2.91 (training $-$2.93); its best value was $-$2.91 at epoch 191 of 200. Training and validation loss stay close: no overfitting. After epoch 50 the validation loss jumped up by more than 2 in 1 epoch. Compared with the spline flow of the same BayesFlow version, the NRMSE is higher for all three parameters.
+\small \textbf{\color{accent}What happened.} The best validation loss was $-$2.98, at epoch 190. All 200 epochs were used; the weights are those of epoch 190. Training and validation loss stay close there: no overfitting. Compared with the run r03\_spline\_new\_cnn, the NRMSE is lower for all three parameters.
 
 \head{Training and diagnostics on the test set \normalsize\mdseries(panels: $H_0$, $\Omega_m$, $n_s$)}
 \begingroup\centering
-\fig{../../experiments/02_coupling_bf205/r01_affine/loss.png}{\textbf{Loss:} negative log-likelihood per epoch, training and validation.}
-\fig{../../experiments/02_coupling_bf205/r01_affine/evaluation/recovery.png}{\textbf{Recovery:} posterior median and interval vs.\ true value; $r$ = correlation.}
-\fig{../../experiments/02_coupling_bf205/r01_affine/evaluation/calibration_ecdf.png}{\textbf{Calibration:} rank ECDF minus uniform; a curve inside the grey 95\,\% band means calibrated posteriors.}
-\fig{../../experiments/02_coupling_bf205/r01_affine/evaluation/z_score_contraction.png}{\textbf{Contraction vs.\ z-score:} good posteriors are narrow (contraction near 1) and unbiased ($|z|<2$).}
+\fig{../../experiments/06_patience_bf205/r01_affine/loss.png}{\textbf{Loss:} negative log-likelihood per epoch, training and validation.}
+\fig{../../experiments/06_patience_bf205/r01_affine/evaluation/recovery.png}{\textbf{Recovery:} posterior median and interval vs.\ true value; $r$ = correlation.}
+\fig{../../experiments/06_patience_bf205/r01_affine/evaluation/calibration_ecdf.png}{\textbf{Calibration:} rank ECDF minus uniform; a curve inside the grey 95\,\% band means calibrated posteriors.}
+\fig{../../experiments/06_patience_bf205/r01_affine/evaluation/z_score_contraction.png}{\textbf{Contraction vs.\ z-score:} good posteriors are narrow (contraction near 1) and unbiased ($|z|<2$).}
 \endgroup
 
 
 \newpage
-{\LARGE\bfseries\color{accent} Run 4 of 4: {\color{spline}02\_coupling\_bf205 / r02\_spline}}\par\vspace{2pt}
-{\small BayesFlow 2.0.5, data of the project report \textperiodcentered{} spline coupling flow}
+{\LARGE\bfseries\color{accent} Run 5 of 12: {\color{splineplus}06\_patience\_bf205 / r02\_spline}}\par\vspace{2pt}
+{\small BayesFlow 2.0.5, data of the project report \textperiodcentered{} coupling flow: spline, CNN of A}
 
 \head{Setup}
 \footnotesize
@@ -274,12 +358,12 @@ Folder & data/original (made without a seed) \\
 \multicolumn{2}{@{}l}{\textbf{\color{accent}Network and training}} \\
 \midrule
 BayesFlow & 2.0.5 (Keras 3.11.1, TensorFlow 2.19.1) \\
-Summary net & 1D CNN, filters (32, 64, 32), 32 summaries; continued from the affine run \\
+Summary net & 1D CNN, filters (32, 64, 32), 32 summaries; already trained in r01\_affine \\
 Inference net & spline coupling flow, depth 6, MLP 2$\times$128, random permutation \\
 Optimiser & Adam, batch 128, gradient clipping 1.5 \\
 Learning rate & warm-up to 0.0005, then cosine decay to 0 \\
-Epochs & 200, no early stopping \\
-Training & CPU, 23 min, seed 2025 \\
+Epochs & at most 200, patience 50, best weights kept \\
+Training & CPU, 15 min, seed 2025 \\
 \bottomrule
 \end{tabularx}
 \end{minipage}
@@ -288,25 +372,462 @@ Training & CPU, 23 min, seed 2025 \\
 \setlength{\tabcolsep}{5pt}
 \begin{tabular}{@{}lcccccccc@{}}
  & \multicolumn{2}{c}{\textbf{\color{accent}Correlation}} & \multicolumn{2}{c}{\textbf{\color{accent}NRMSE}} & \multicolumn{2}{c}{\textbf{\color{accent}Calib. error}} & \multicolumn{2}{c}{\textbf{\color{accent}Contraction}} \\
-\textbf{\color{accent}Parameter} & {\color{spline}run} & affine & {\color{spline}run} & affine & {\color{spline}run} & affine & {\color{spline}run} & affine \\
+\textbf{\color{accent}Parameter} & {\color{splineplus}S+} & A & {\color{splineplus}S+} & A & {\color{splineplus}S+} & A & {\color{splineplus}S+} & A \\
 \midrule
-Hubble constant $H_0$ & \textbf{0.984} & 0.981 & \textbf{0.076} & 0.081 & \textbf{0.009} & 0.018 & \textbf{0.976} & 0.975 \\
-Matter density $\Omega_m$ & \textbf{0.954} & 0.951 & \textbf{0.124} & 0.128 & \textbf{0.005} & 0.011 & \textbf{0.908} & 0.897 \\
-Spectral index $n_s$ & \textbf{0.981} & 0.979 & \textbf{0.082} & 0.084 & \textbf{0.008} & 0.009 & 0.955 & 0.955 \\
+Hubble constant $H_0$ & 0.965 & \textbf{0.982} & 0.131 & \textbf{0.078} & 0.058 & \textbf{0.019} & 0.935 & \textbf{0.977} \\
+Matter density $\Omega_m$ & 0.912 & \textbf{0.953} & 0.191 & \textbf{0.124} & 0.057 & \textbf{0.012} & 0.728 & \textbf{0.901} \\
+Spectral index $n_s$ & 0.958 & \textbf{0.980} & 0.132 & \textbf{0.080} & 0.022 & \textbf{0.008} & 0.882 & \textbf{0.959} \\
 \midrule
 \textit{ideal value} & \multicolumn{2}{c}{\textit{1}} & \multicolumn{2}{c}{\textit{0}} & \multicolumn{2}{c}{\textit{0}} & \multicolumn{2}{c}{\textit{1}} \\
 \bottomrule
 \end{tabular}
 
+\vspace{2pt}
+{\scriptsize\color{black!60}S+ = this run (spline, CNN of A); A = r01\_affine (affine).}
+
 \vspace{4pt}
-\small \textbf{\color{accent}What happened.} The validation loss ended at $-$3.00 (training $-$3.01); its best value was $-$3.00 at epoch 194 of 200. Training and validation loss stay close: no overfitting. After epoch 50 the validation loss jumped up by more than 2 in 8 epochs. Compared with the affine flow of the same BayesFlow version, the NRMSE is lower for all three parameters.
+\small \textbf{\color{accent}What happened.} The best validation loss was $-$2.04, at epoch 43. From epoch 79 on the losses were NaN (not a number). Early stopping ended the training at epoch 93 of 200, before the learning rate had become small; the weights are those of epoch 43. Training and validation loss stay close there: no overfitting. After epoch 50 the validation loss was more than 2 above the best in 3 epochs. Compared with the run r01\_affine, the NRMSE is higher for all three parameters.
 
 \head{Training and diagnostics on the test set \normalsize\mdseries(panels: $H_0$, $\Omega_m$, $n_s$)}
 \begingroup\centering
-\fig{../../experiments/02_coupling_bf205/r02_spline/loss.png}{\textbf{Loss:} negative log-likelihood per epoch, training and validation.}
-\fig{../../experiments/02_coupling_bf205/r02_spline/evaluation/recovery.png}{\textbf{Recovery:} posterior median and interval vs.\ true value; $r$ = correlation.}
-\fig{../../experiments/02_coupling_bf205/r02_spline/evaluation/calibration_ecdf.png}{\textbf{Calibration:} rank ECDF minus uniform; a curve inside the grey 95\,\% band means calibrated posteriors.}
-\fig{../../experiments/02_coupling_bf205/r02_spline/evaluation/z_score_contraction.png}{\textbf{Contraction vs.\ z-score:} good posteriors are narrow (contraction near 1) and unbiased ($|z|<2$).}
+\fig{../../experiments/06_patience_bf205/r02_spline/loss.png}{\textbf{Loss:} negative log-likelihood per epoch, training and validation.}
+\fig{../../experiments/06_patience_bf205/r02_spline/evaluation/recovery.png}{\textbf{Recovery:} posterior median and interval vs.\ true value; $r$ = correlation.}
+\fig{../../experiments/06_patience_bf205/r02_spline/evaluation/calibration_ecdf.png}{\textbf{Calibration:} rank ECDF minus uniform; a curve inside the grey 95\,\% band means calibrated posteriors.}
+\fig{../../experiments/06_patience_bf205/r02_spline/evaluation/z_score_contraction.png}{\textbf{Contraction vs.\ z-score:} good posteriors are narrow (contraction near 1) and unbiased ($|z|<2$).}
+\endgroup
+
+
+\newpage
+{\LARGE\bfseries\color{accent} Run 6 of 12: {\color{spline}06\_patience\_bf205 / r03\_spline\_new\_cnn}}\par\vspace{2pt}
+{\small BayesFlow 2.0.5, data of the project report \textperiodcentered{} coupling flow: spline, new CNN}
+
+\head{Setup}
+\footnotesize
+\begin{minipage}[t]{0.485\linewidth}
+\begin{tabularx}{\linewidth}[t]{@{}lL@{}}
+\multicolumn{2}{@{}l}{\textbf{\color{accent}Simulator and data}} \\
+\midrule
+Spectra & linear $\log_{10}$ $P(k)$ from CAMB at z = 0; 256 wavenumbers, $\log_{10}$ k from $-$4 to 1 (h/Mpc) \\
+Noise & Gaussian on $\log_{10}$ $P(k)$, $\sigma$ = 0.2 \\
+Prior & uniform: $H_0$ $\in$ [30, 100], $\Omega_m$ $\in$ [0.1, 0.6], $n_s$ $\in$ [0.8, 1.5] \\
+Data & 10,000 train, 1,000 val., 1,000 test \\
+Folder & data/original (made without a seed) \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\begin{tabularx}{\linewidth}[t]{@{}lL@{}}
+\multicolumn{2}{@{}l}{\textbf{\color{accent}Network and training}} \\
+\midrule
+BayesFlow & 2.0.5 (Keras 3.11.1, TensorFlow 2.19.1) \\
+Summary net & 1D CNN, filters (32, 64, 32), 32 summaries; new \\
+Inference net & spline coupling flow, depth 6, MLP 2$\times$128, random permutation \\
+Optimiser & Adam, batch 128, gradient clipping 1.5 \\
+Learning rate & warm-up to 0.0005, then cosine decay to 0 \\
+Epochs & at most 200, patience 50, best weights kept \\
+Training & CPU, 26 min, seed 2025 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+
+\head{Evaluation \normalsize\mdseries(1,000 test spectra, 1,000 posterior draws each)}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lcccccccc@{}}
+ & \multicolumn{2}{c}{\textbf{\color{accent}Correlation}} & \multicolumn{2}{c}{\textbf{\color{accent}NRMSE}} & \multicolumn{2}{c}{\textbf{\color{accent}Calib. error}} & \multicolumn{2}{c}{\textbf{\color{accent}Contraction}} \\
+\textbf{\color{accent}Parameter} & {\color{spline}S} & A & {\color{spline}S} & A & {\color{spline}S} & A & {\color{spline}S} & A \\
+\midrule
+Hubble constant $H_0$ & 0.982 & 0.982 & 0.083 & \textbf{0.078} & \textbf{0.013} & 0.019 & 0.973 & \textbf{0.977} \\
+Matter density $\Omega_m$ & 0.953 & 0.953 & 0.127 & \textbf{0.124} & \textbf{0.006} & 0.012 & 0.898 & \textbf{0.901} \\
+Spectral index $n_s$ & 0.980 & 0.980 & 0.085 & \textbf{0.080} & \textbf{0.006} & 0.008 & 0.948 & \textbf{0.959} \\
+\midrule
+\textit{ideal value} & \multicolumn{2}{c}{\textit{1}} & \multicolumn{2}{c}{\textit{0}} & \multicolumn{2}{c}{\textit{0}} & \multicolumn{2}{c}{\textit{1}} \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\scriptsize\color{black!60}S = this run (spline, new CNN); A = r01\_affine (affine).}
+
+\vspace{4pt}
+\small \textbf{\color{accent}What happened.} The best validation loss was $-$3.00, at epoch 197. All 200 epochs were used; the weights are those of epoch 197. Training and validation loss stay close there: no overfitting. Compared with the run r01\_affine, the NRMSE is higher for all three parameters.
+
+\head{Training and diagnostics on the test set \normalsize\mdseries(panels: $H_0$, $\Omega_m$, $n_s$)}
+\begingroup\centering
+\fig{../../experiments/06_patience_bf205/r03_spline_new_cnn/loss.png}{\textbf{Loss:} negative log-likelihood per epoch, training and validation.}
+\fig{../../experiments/06_patience_bf205/r03_spline_new_cnn/evaluation/recovery.png}{\textbf{Recovery:} posterior median and interval vs.\ true value; $r$ = correlation.}
+\fig{../../experiments/06_patience_bf205/r03_spline_new_cnn/evaluation/calibration_ecdf.png}{\textbf{Calibration:} rank ECDF minus uniform; a curve inside the grey 95\,\% band means calibrated posteriors.}
+\fig{../../experiments/06_patience_bf205/r03_spline_new_cnn/evaluation/z_score_contraction.png}{\textbf{Contraction vs.\ z-score:} good posteriors are narrow (contraction near 1) and unbiased ($|z|<2$).}
+\endgroup
+
+
+\newpage
+{\LARGE\bfseries\color{accent} Run 7 of 12: {\color{affine}03\_new\_data\_bf204 / r01\_affine}}\par\vspace{2pt}
+{\small BayesFlow 2.0.4, newly simulated data \textperiodcentered{} coupling flow: affine}
+
+\head{Setup}
+\footnotesize
+\begin{minipage}[t]{0.485\linewidth}
+\begin{tabularx}{\linewidth}[t]{@{}lL@{}}
+\multicolumn{2}{@{}l}{\textbf{\color{accent}Simulator and data}} \\
+\midrule
+Spectra & linear $\log_{10}$ $P(k)$ from CAMB at z = 0; 256 wavenumbers, $\log_{10}$ k from $-$4 to 1 (h/Mpc) \\
+Noise & Gaussian on $\log_{10}$ $P(k)$, $\sigma$ = 0.2 \\
+Prior & uniform: $H_0$ $\in$ [30, 100], $\Omega_m$ $\in$ [0.1, 0.6], $n_s$ $\in$ [0.8, 1.5] \\
+Data & 10,000 train, 1,000 val., 1,000 test \\
+Folder & data/sim/report\_settings\_12k (seed 1) \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\begin{tabularx}{\linewidth}[t]{@{}lL@{}}
+\multicolumn{2}{@{}l}{\textbf{\color{accent}Network and training}} \\
+\midrule
+BayesFlow & 2.0.4 (Keras 3.11.1, TensorFlow 2.19.1) \\
+Summary net & 1D CNN, filters (32, 64, 32), 32 summaries; new \\
+Inference net & affine coupling flow, depth 6, MLP 2$\times$128, no permutation \\
+Optimiser & Adam, batch 128, gradient clipping 1.5 \\
+Learning rate & warm-up to 0.0005, then cosine decay to 0 \\
+Epochs & at most 200, patience 50, best weights kept \\
+Training & CPU, 12 min, seed 2025 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+
+\head{Evaluation \normalsize\mdseries(1,000 test spectra, 1,000 posterior draws each)}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lcccccccc@{}}
+ & \multicolumn{2}{c}{\textbf{\color{accent}Correlation}} & \multicolumn{2}{c}{\textbf{\color{accent}NRMSE}} & \multicolumn{2}{c}{\textbf{\color{accent}Calib. error}} & \multicolumn{2}{c}{\textbf{\color{accent}Contraction}} \\
+\textbf{\color{accent}Parameter} & {\color{affine}A} & S & {\color{affine}A} & S & {\color{affine}A} & S & {\color{affine}A} & S \\
+\midrule
+Hubble constant $H_0$ & \textbf{0.976} & 0.853 & \textbf{0.091} & 0.211 & \textbf{0.008} & 0.013 & \textbf{0.972} & 0.813 \\
+Matter density $\Omega_m$ & \textbf{0.951} & 0.728 & \textbf{0.130} & 0.280 & \textbf{0.007} & 0.017 & \textbf{0.915} & 0.609 \\
+Spectral index $n_s$ & \textbf{0.979} & 0.873 & \textbf{0.087} & 0.200 & \textbf{0.007} & 0.019 & \textbf{0.955} & 0.806 \\
+\midrule
+\textit{ideal value} & \multicolumn{2}{c}{\textit{1}} & \multicolumn{2}{c}{\textit{0}} & \multicolumn{2}{c}{\textit{0}} & \multicolumn{2}{c}{\textit{1}} \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\scriptsize\color{black!60}A = this run (affine); S = r03\_spline\_new\_cnn (spline, new CNN).}
+
+\vspace{4pt}
+\small \textbf{\color{accent}What happened.} The best validation loss was $-$2.86, at epoch 189. All 200 epochs were used; the weights are those of epoch 189. Training and validation loss stay close there: no overfitting. After epoch 50 the validation loss was more than 2 above the best in 3 epochs. Compared with the run r03\_spline\_new\_cnn, the NRMSE is lower for all three parameters.
+
+\head{Training and diagnostics on the test set \normalsize\mdseries(panels: $H_0$, $\Omega_m$, $n_s$)}
+\begingroup\centering
+\fig{../../experiments/03_new_data_bf204/r01_affine/loss.png}{\textbf{Loss:} negative log-likelihood per epoch, training and validation.}
+\fig{../../experiments/03_new_data_bf204/r01_affine/evaluation/recovery.png}{\textbf{Recovery:} posterior median and interval vs.\ true value; $r$ = correlation.}
+\fig{../../experiments/03_new_data_bf204/r01_affine/evaluation/calibration_ecdf.png}{\textbf{Calibration:} rank ECDF minus uniform; a curve inside the grey 95\,\% band means calibrated posteriors.}
+\fig{../../experiments/03_new_data_bf204/r01_affine/evaluation/z_score_contraction.png}{\textbf{Contraction vs.\ z-score:} good posteriors are narrow (contraction near 1) and unbiased ($|z|<2$).}
+\endgroup
+
+
+\newpage
+{\LARGE\bfseries\color{accent} Run 8 of 12: {\color{splineplus}03\_new\_data\_bf204 / r02\_spline}}\par\vspace{2pt}
+{\small BayesFlow 2.0.4, newly simulated data \textperiodcentered{} coupling flow: spline, CNN of A}
+
+\head{Setup}
+\footnotesize
+\begin{minipage}[t]{0.485\linewidth}
+\begin{tabularx}{\linewidth}[t]{@{}lL@{}}
+\multicolumn{2}{@{}l}{\textbf{\color{accent}Simulator and data}} \\
+\midrule
+Spectra & linear $\log_{10}$ $P(k)$ from CAMB at z = 0; 256 wavenumbers, $\log_{10}$ k from $-$4 to 1 (h/Mpc) \\
+Noise & Gaussian on $\log_{10}$ $P(k)$, $\sigma$ = 0.2 \\
+Prior & uniform: $H_0$ $\in$ [30, 100], $\Omega_m$ $\in$ [0.1, 0.6], $n_s$ $\in$ [0.8, 1.5] \\
+Data & 10,000 train, 1,000 val., 1,000 test \\
+Folder & data/sim/report\_settings\_12k (seed 1) \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\begin{tabularx}{\linewidth}[t]{@{}lL@{}}
+\multicolumn{2}{@{}l}{\textbf{\color{accent}Network and training}} \\
+\midrule
+BayesFlow & 2.0.4 (Keras 3.11.1, TensorFlow 2.19.1) \\
+Summary net & 1D CNN, filters (32, 64, 32), 32 summaries; already trained in r01\_affine \\
+Inference net & spline coupling flow, depth 6, MLP 2$\times$128, random permutation \\
+Optimiser & Adam, batch 128, gradient clipping 1.5 \\
+Learning rate & warm-up to 0.0005, then cosine decay to 0 \\
+Epochs & at most 200, patience 50, best weights kept \\
+Training & CPU, 19 min, seed 2025 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+
+\head{Evaluation \normalsize\mdseries(1,000 test spectra, 1,000 posterior draws each)}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lcccccccc@{}}
+ & \multicolumn{2}{c}{\textbf{\color{accent}Correlation}} & \multicolumn{2}{c}{\textbf{\color{accent}NRMSE}} & \multicolumn{2}{c}{\textbf{\color{accent}Calib. error}} & \multicolumn{2}{c}{\textbf{\color{accent}Contraction}} \\
+\textbf{\color{accent}Parameter} & {\color{splineplus}S+} & A & {\color{splineplus}S+} & A & {\color{splineplus}S+} & A & {\color{splineplus}S+} & A \\
+\midrule
+Hubble constant $H_0$ & \textbf{0.982} & 0.976 & \textbf{0.079} & 0.091 & \textbf{0.004} & 0.008 & \textbf{0.973} & 0.972 \\
+Matter density $\Omega_m$ & 0.951 & 0.951 & \textbf{0.128} & 0.130 & 0.009 & \textbf{0.007} & \textbf{0.917} & 0.915 \\
+Spectral index $n_s$ & \textbf{0.982} & 0.979 & \textbf{0.081} & 0.087 & 0.010 & \textbf{0.007} & \textbf{0.960} & 0.955 \\
+\midrule
+\textit{ideal value} & \multicolumn{2}{c}{\textit{1}} & \multicolumn{2}{c}{\textit{0}} & \multicolumn{2}{c}{\textit{0}} & \multicolumn{2}{c}{\textit{1}} \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\scriptsize\color{black!60}S+ = this run (spline, CNN of A); A = r01\_affine (affine).}
+
+\vspace{4pt}
+\small \textbf{\color{accent}What happened.} The best validation loss was $-$2.94, at epoch 196. All 200 epochs were used; the weights are those of epoch 196. Training and validation loss stay close there: no overfitting. After epoch 50 the validation loss was more than 2 above the best in 7 epochs. Compared with the run r01\_affine, the NRMSE is lower for all three parameters.
+
+\head{Training and diagnostics on the test set \normalsize\mdseries(panels: $H_0$, $\Omega_m$, $n_s$)}
+\begingroup\centering
+\fig{../../experiments/03_new_data_bf204/r02_spline/loss.png}{\textbf{Loss:} negative log-likelihood per epoch, training and validation.}
+\fig{../../experiments/03_new_data_bf204/r02_spline/evaluation/recovery.png}{\textbf{Recovery:} posterior median and interval vs.\ true value; $r$ = correlation.}
+\fig{../../experiments/03_new_data_bf204/r02_spline/evaluation/calibration_ecdf.png}{\textbf{Calibration:} rank ECDF minus uniform; a curve inside the grey 95\,\% band means calibrated posteriors.}
+\fig{../../experiments/03_new_data_bf204/r02_spline/evaluation/z_score_contraction.png}{\textbf{Contraction vs.\ z-score:} good posteriors are narrow (contraction near 1) and unbiased ($|z|<2$).}
+\endgroup
+
+
+\newpage
+{\LARGE\bfseries\color{accent} Run 9 of 12: {\color{spline}03\_new\_data\_bf204 / r03\_spline\_new\_cnn}}\par\vspace{2pt}
+{\small BayesFlow 2.0.4, newly simulated data \textperiodcentered{} coupling flow: spline, new CNN}
+
+\head{Setup}
+\footnotesize
+\begin{minipage}[t]{0.485\linewidth}
+\begin{tabularx}{\linewidth}[t]{@{}lL@{}}
+\multicolumn{2}{@{}l}{\textbf{\color{accent}Simulator and data}} \\
+\midrule
+Spectra & linear $\log_{10}$ $P(k)$ from CAMB at z = 0; 256 wavenumbers, $\log_{10}$ k from $-$4 to 1 (h/Mpc) \\
+Noise & Gaussian on $\log_{10}$ $P(k)$, $\sigma$ = 0.2 \\
+Prior & uniform: $H_0$ $\in$ [30, 100], $\Omega_m$ $\in$ [0.1, 0.6], $n_s$ $\in$ [0.8, 1.5] \\
+Data & 10,000 train, 1,000 val., 1,000 test \\
+Folder & data/sim/report\_settings\_12k (seed 1) \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\begin{tabularx}{\linewidth}[t]{@{}lL@{}}
+\multicolumn{2}{@{}l}{\textbf{\color{accent}Network and training}} \\
+\midrule
+BayesFlow & 2.0.4 (Keras 3.11.1, TensorFlow 2.19.1) \\
+Summary net & 1D CNN, filters (32, 64, 32), 32 summaries; new \\
+Inference net & spline coupling flow, depth 6, MLP 2$\times$128, random permutation \\
+Optimiser & Adam, batch 128, gradient clipping 1.5 \\
+Learning rate & warm-up to 0.0005, then cosine decay to 0 \\
+Epochs & at most 200, patience 50, best weights kept \\
+Training & CPU, 19 min, seed 2025 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+
+\head{Evaluation \normalsize\mdseries(1,000 test spectra, 1,000 posterior draws each)}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lcccccccc@{}}
+ & \multicolumn{2}{c}{\textbf{\color{accent}Correlation}} & \multicolumn{2}{c}{\textbf{\color{accent}NRMSE}} & \multicolumn{2}{c}{\textbf{\color{accent}Calib. error}} & \multicolumn{2}{c}{\textbf{\color{accent}Contraction}} \\
+\textbf{\color{accent}Parameter} & {\color{spline}S} & A & {\color{spline}S} & A & {\color{spline}S} & A & {\color{spline}S} & A \\
+\midrule
+Hubble constant $H_0$ & 0.853 & \textbf{0.976} & 0.211 & \textbf{0.091} & 0.013 & \textbf{0.008} & 0.813 & \textbf{0.972} \\
+Matter density $\Omega_m$ & 0.728 & \textbf{0.951} & 0.280 & \textbf{0.130} & 0.017 & \textbf{0.007} & 0.609 & \textbf{0.915} \\
+Spectral index $n_s$ & 0.873 & \textbf{0.979} & 0.200 & \textbf{0.087} & 0.019 & \textbf{0.007} & 0.806 & \textbf{0.955} \\
+\midrule
+\textit{ideal value} & \multicolumn{2}{c}{\textit{1}} & \multicolumn{2}{c}{\textit{0}} & \multicolumn{2}{c}{\textit{0}} & \multicolumn{2}{c}{\textit{1}} \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\scriptsize\color{black!60}S = this run (spline, new CNN); A = r01\_affine (affine).}
+
+\vspace{4pt}
+\small \textbf{\color{accent}What happened.} The best validation loss was $-$2.06, at epoch 189. All 200 epochs were used; the weights are those of epoch 189. Training and validation loss stay close there: no overfitting. After epoch 50 the validation loss was more than 2 above the best in 1 epoch. Compared with the run r01\_affine, the NRMSE is higher for all three parameters.
+
+\head{Training and diagnostics on the test set \normalsize\mdseries(panels: $H_0$, $\Omega_m$, $n_s$)}
+\begingroup\centering
+\fig{../../experiments/03_new_data_bf204/r03_spline_new_cnn/loss.png}{\textbf{Loss:} negative log-likelihood per epoch, training and validation.}
+\fig{../../experiments/03_new_data_bf204/r03_spline_new_cnn/evaluation/recovery.png}{\textbf{Recovery:} posterior median and interval vs.\ true value; $r$ = correlation.}
+\fig{../../experiments/03_new_data_bf204/r03_spline_new_cnn/evaluation/calibration_ecdf.png}{\textbf{Calibration:} rank ECDF minus uniform; a curve inside the grey 95\,\% band means calibrated posteriors.}
+\fig{../../experiments/03_new_data_bf204/r03_spline_new_cnn/evaluation/z_score_contraction.png}{\textbf{Contraction vs.\ z-score:} good posteriors are narrow (contraction near 1) and unbiased ($|z|<2$).}
+\endgroup
+
+
+\newpage
+{\LARGE\bfseries\color{accent} Run 10 of 12: {\color{affine}04\_new\_data\_bf205 / r01\_affine}}\par\vspace{2pt}
+{\small BayesFlow 2.0.5, newly simulated data \textperiodcentered{} coupling flow: affine}
+
+\head{Setup}
+\footnotesize
+\begin{minipage}[t]{0.485\linewidth}
+\begin{tabularx}{\linewidth}[t]{@{}lL@{}}
+\multicolumn{2}{@{}l}{\textbf{\color{accent}Simulator and data}} \\
+\midrule
+Spectra & linear $\log_{10}$ $P(k)$ from CAMB at z = 0; 256 wavenumbers, $\log_{10}$ k from $-$4 to 1 (h/Mpc) \\
+Noise & Gaussian on $\log_{10}$ $P(k)$, $\sigma$ = 0.2 \\
+Prior & uniform: $H_0$ $\in$ [30, 100], $\Omega_m$ $\in$ [0.1, 0.6], $n_s$ $\in$ [0.8, 1.5] \\
+Data & 10,000 train, 1,000 val., 1,000 test \\
+Folder & data/sim/report\_settings\_12k (seed 1) \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\begin{tabularx}{\linewidth}[t]{@{}lL@{}}
+\multicolumn{2}{@{}l}{\textbf{\color{accent}Network and training}} \\
+\midrule
+BayesFlow & 2.0.5 (Keras 3.11.1, TensorFlow 2.19.1) \\
+Summary net & 1D CNN, filters (32, 64, 32), 32 summaries; new \\
+Inference net & affine coupling flow, depth 6, MLP 2$\times$128, no permutation \\
+Optimiser & Adam, batch 128, gradient clipping 1.5 \\
+Learning rate & warm-up to 0.0005, then cosine decay to 0 \\
+Epochs & at most 200, patience 50, best weights kept \\
+Training & CPU, 13 min, seed 2025 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+
+\head{Evaluation \normalsize\mdseries(1,000 test spectra, 1,000 posterior draws each)}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lcccccccc@{}}
+ & \multicolumn{2}{c}{\textbf{\color{accent}Correlation}} & \multicolumn{2}{c}{\textbf{\color{accent}NRMSE}} & \multicolumn{2}{c}{\textbf{\color{accent}Calib. error}} & \multicolumn{2}{c}{\textbf{\color{accent}Contraction}} \\
+\textbf{\color{accent}Parameter} & {\color{affine}A} & S & {\color{affine}A} & S & {\color{affine}A} & S & {\color{affine}A} & S \\
+\midrule
+Hubble constant $H_0$ & 0.978 & \textbf{0.979} & 0.086 & \textbf{0.085} & 0.018 & \textbf{0.009} & \textbf{0.970} & 0.963 \\
+Matter density $\Omega_m$ & \textbf{0.951} & 0.949 & \textbf{0.130} & 0.131 & 0.010 & \textbf{0.008} & 0.902 & \textbf{0.907} \\
+Spectral index $n_s$ & 0.979 & \textbf{0.981} & 0.086 & \textbf{0.082} & 0.006 & \textbf{0.005} & 0.959 & \textbf{0.961} \\
+\midrule
+\textit{ideal value} & \multicolumn{2}{c}{\textit{1}} & \multicolumn{2}{c}{\textit{0}} & \multicolumn{2}{c}{\textit{0}} & \multicolumn{2}{c}{\textit{1}} \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\scriptsize\color{black!60}A = this run (affine); S = r03\_spline\_new\_cnn (spline, new CNN).}
+
+\vspace{4pt}
+\small \textbf{\color{accent}What happened.} The best validation loss was $-$2.88, at epoch 197. All 200 epochs were used; the weights are those of epoch 197. Training and validation loss stay close there: no overfitting. Compared with the run r03\_spline\_new\_cnn, the NRMSE is lower for 1 of 3 parameters.
+
+\head{Training and diagnostics on the test set \normalsize\mdseries(panels: $H_0$, $\Omega_m$, $n_s$)}
+\begingroup\centering
+\fig{../../experiments/04_new_data_bf205/r01_affine/loss.png}{\textbf{Loss:} negative log-likelihood per epoch, training and validation.}
+\fig{../../experiments/04_new_data_bf205/r01_affine/evaluation/recovery.png}{\textbf{Recovery:} posterior median and interval vs.\ true value; $r$ = correlation.}
+\fig{../../experiments/04_new_data_bf205/r01_affine/evaluation/calibration_ecdf.png}{\textbf{Calibration:} rank ECDF minus uniform; a curve inside the grey 95\,\% band means calibrated posteriors.}
+\fig{../../experiments/04_new_data_bf205/r01_affine/evaluation/z_score_contraction.png}{\textbf{Contraction vs.\ z-score:} good posteriors are narrow (contraction near 1) and unbiased ($|z|<2$).}
+\endgroup
+
+
+\newpage
+{\LARGE\bfseries\color{accent} Run 11 of 12: {\color{splineplus}04\_new\_data\_bf205 / r02\_spline}}\par\vspace{2pt}
+{\small BayesFlow 2.0.5, newly simulated data \textperiodcentered{} coupling flow: spline, CNN of A}
+
+\head{Setup}
+\footnotesize
+\begin{minipage}[t]{0.485\linewidth}
+\begin{tabularx}{\linewidth}[t]{@{}lL@{}}
+\multicolumn{2}{@{}l}{\textbf{\color{accent}Simulator and data}} \\
+\midrule
+Spectra & linear $\log_{10}$ $P(k)$ from CAMB at z = 0; 256 wavenumbers, $\log_{10}$ k from $-$4 to 1 (h/Mpc) \\
+Noise & Gaussian on $\log_{10}$ $P(k)$, $\sigma$ = 0.2 \\
+Prior & uniform: $H_0$ $\in$ [30, 100], $\Omega_m$ $\in$ [0.1, 0.6], $n_s$ $\in$ [0.8, 1.5] \\
+Data & 10,000 train, 1,000 val., 1,000 test \\
+Folder & data/sim/report\_settings\_12k (seed 1) \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\begin{tabularx}{\linewidth}[t]{@{}lL@{}}
+\multicolumn{2}{@{}l}{\textbf{\color{accent}Network and training}} \\
+\midrule
+BayesFlow & 2.0.5 (Keras 3.11.1, TensorFlow 2.19.1) \\
+Summary net & 1D CNN, filters (32, 64, 32), 32 summaries; already trained in r01\_affine \\
+Inference net & spline coupling flow, depth 6, MLP 2$\times$128, random permutation \\
+Optimiser & Adam, batch 128, gradient clipping 1.5 \\
+Learning rate & warm-up to 0.0005, then cosine decay to 0 \\
+Epochs & at most 200, patience 50, best weights kept \\
+Training & CPU, 12 min, seed 2025 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+
+\head{Evaluation \normalsize\mdseries(1,000 test spectra, 1,000 posterior draws each)}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lcccccccc@{}}
+ & \multicolumn{2}{c}{\textbf{\color{accent}Correlation}} & \multicolumn{2}{c}{\textbf{\color{accent}NRMSE}} & \multicolumn{2}{c}{\textbf{\color{accent}Calib. error}} & \multicolumn{2}{c}{\textbf{\color{accent}Contraction}} \\
+\textbf{\color{accent}Parameter} & {\color{splineplus}S+} & A & {\color{splineplus}S+} & A & {\color{splineplus}S+} & A & {\color{splineplus}S+} & A \\
+\midrule
+Hubble constant $H_0$ & 0.973 & \textbf{0.978} & 0.101 & \textbf{0.086} & \textbf{0.010} & 0.018 & 0.966 & \textbf{0.970} \\
+Matter density $\Omega_m$ & 0.946 & \textbf{0.951} & 0.154 & \textbf{0.130} & 0.011 & \textbf{0.010} & 0.844 & \textbf{0.902} \\
+Spectral index $n_s$ & 0.977 & \textbf{0.979} & 0.110 & \textbf{0.086} & 0.006 & 0.006 & 0.923 & \textbf{0.959} \\
+\midrule
+\textit{ideal value} & \multicolumn{2}{c}{\textit{1}} & \multicolumn{2}{c}{\textit{0}} & \multicolumn{2}{c}{\textit{0}} & \multicolumn{2}{c}{\textit{1}} \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\scriptsize\color{black!60}S+ = this run (spline, CNN of A); A = r01\_affine (affine).}
+
+\vspace{4pt}
+\small \textbf{\color{accent}What happened.} The best validation loss was $-$2.28, at epoch 58. Early stopping ended the training at epoch 108 of 200, before the learning rate had become small; the weights are those of epoch 58. Training and validation loss stay close there: no overfitting. After epoch 50 the validation loss was more than 2 above the best in 4 epochs. Compared with the run r01\_affine, the NRMSE is higher for all three parameters.
+
+\head{Training and diagnostics on the test set \normalsize\mdseries(panels: $H_0$, $\Omega_m$, $n_s$)}
+\begingroup\centering
+\fig{../../experiments/04_new_data_bf205/r02_spline/loss.png}{\textbf{Loss:} negative log-likelihood per epoch, training and validation.}
+\fig{../../experiments/04_new_data_bf205/r02_spline/evaluation/recovery.png}{\textbf{Recovery:} posterior median and interval vs.\ true value; $r$ = correlation.}
+\fig{../../experiments/04_new_data_bf205/r02_spline/evaluation/calibration_ecdf.png}{\textbf{Calibration:} rank ECDF minus uniform; a curve inside the grey 95\,\% band means calibrated posteriors.}
+\fig{../../experiments/04_new_data_bf205/r02_spline/evaluation/z_score_contraction.png}{\textbf{Contraction vs.\ z-score:} good posteriors are narrow (contraction near 1) and unbiased ($|z|<2$).}
+\endgroup
+
+
+\newpage
+{\LARGE\bfseries\color{accent} Run 12 of 12: {\color{spline}04\_new\_data\_bf205 / r03\_spline\_new\_cnn}}\par\vspace{2pt}
+{\small BayesFlow 2.0.5, newly simulated data \textperiodcentered{} coupling flow: spline, new CNN}
+
+\head{Setup}
+\footnotesize
+\begin{minipage}[t]{0.485\linewidth}
+\begin{tabularx}{\linewidth}[t]{@{}lL@{}}
+\multicolumn{2}{@{}l}{\textbf{\color{accent}Simulator and data}} \\
+\midrule
+Spectra & linear $\log_{10}$ $P(k)$ from CAMB at z = 0; 256 wavenumbers, $\log_{10}$ k from $-$4 to 1 (h/Mpc) \\
+Noise & Gaussian on $\log_{10}$ $P(k)$, $\sigma$ = 0.2 \\
+Prior & uniform: $H_0$ $\in$ [30, 100], $\Omega_m$ $\in$ [0.1, 0.6], $n_s$ $\in$ [0.8, 1.5] \\
+Data & 10,000 train, 1,000 val., 1,000 test \\
+Folder & data/sim/report\_settings\_12k (seed 1) \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\begin{tabularx}{\linewidth}[t]{@{}lL@{}}
+\multicolumn{2}{@{}l}{\textbf{\color{accent}Network and training}} \\
+\midrule
+BayesFlow & 2.0.5 (Keras 3.11.1, TensorFlow 2.19.1) \\
+Summary net & 1D CNN, filters (32, 64, 32), 32 summaries; new \\
+Inference net & spline coupling flow, depth 6, MLP 2$\times$128, random permutation \\
+Optimiser & Adam, batch 128, gradient clipping 1.5 \\
+Learning rate & warm-up to 0.0005, then cosine decay to 0 \\
+Epochs & at most 200, patience 50, best weights kept \\
+Training & CPU, 21 min, seed 2025 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+
+\head{Evaluation \normalsize\mdseries(1,000 test spectra, 1,000 posterior draws each)}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lcccccccc@{}}
+ & \multicolumn{2}{c}{\textbf{\color{accent}Correlation}} & \multicolumn{2}{c}{\textbf{\color{accent}NRMSE}} & \multicolumn{2}{c}{\textbf{\color{accent}Calib. error}} & \multicolumn{2}{c}{\textbf{\color{accent}Contraction}} \\
+\textbf{\color{accent}Parameter} & {\color{spline}S} & A & {\color{spline}S} & A & {\color{spline}S} & A & {\color{spline}S} & A \\
+\midrule
+Hubble constant $H_0$ & \textbf{0.979} & 0.978 & \textbf{0.085} & 0.086 & \textbf{0.009} & 0.018 & 0.963 & \textbf{0.970} \\
+Matter density $\Omega_m$ & 0.949 & \textbf{0.951} & 0.131 & \textbf{0.130} & \textbf{0.008} & 0.010 & \textbf{0.907} & 0.902 \\
+Spectral index $n_s$ & \textbf{0.981} & 0.979 & \textbf{0.082} & 0.086 & \textbf{0.005} & 0.006 & \textbf{0.961} & 0.959 \\
+\midrule
+\textit{ideal value} & \multicolumn{2}{c}{\textit{1}} & \multicolumn{2}{c}{\textit{0}} & \multicolumn{2}{c}{\textit{0}} & \multicolumn{2}{c}{\textit{1}} \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\scriptsize\color{black!60}S = this run (spline, new CNN); A = r01\_affine (affine).}
+
+\vspace{4pt}
+\small \textbf{\color{accent}What happened.} The best validation loss was $-$2.95, at epoch 196. All 200 epochs were used; the weights are those of epoch 196. Training and validation loss stay close there: no overfitting. After epoch 50 the validation loss was more than 2 above the best in 5 epochs. Compared with the run r01\_affine, the NRMSE is lower for 2 of 3 parameters.
+
+\head{Training and diagnostics on the test set \normalsize\mdseries(panels: $H_0$, $\Omega_m$, $n_s$)}
+\begingroup\centering
+\fig{../../experiments/04_new_data_bf205/r03_spline_new_cnn/loss.png}{\textbf{Loss:} negative log-likelihood per epoch, training and validation.}
+\fig{../../experiments/04_new_data_bf205/r03_spline_new_cnn/evaluation/recovery.png}{\textbf{Recovery:} posterior median and interval vs.\ true value; $r$ = correlation.}
+\fig{../../experiments/04_new_data_bf205/r03_spline_new_cnn/evaluation/calibration_ecdf.png}{\textbf{Calibration:} rank ECDF minus uniform; a curve inside the grey 95\,\% band means calibrated posteriors.}
+\fig{../../experiments/04_new_data_bf205/r03_spline_new_cnn/evaluation/z_score_contraction.png}{\textbf{Contraction vs.\ z-score:} good posteriors are narrow (contraction near 1) and unbiased ($|z|<2$).}
 \endgroup
 
 \end{document}
