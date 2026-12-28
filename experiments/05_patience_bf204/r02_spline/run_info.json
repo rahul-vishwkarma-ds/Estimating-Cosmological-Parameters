@@ -1,0 +1,24 @@
+{
+  "created": "2026-12-27T21:44:40",
+  "seed": 2025,
+  "data_dir": "data/original",
+  "data_seed": null,
+  "n_training": 10000,
+  "n_validation": 1000,
+  "summary_from": "experiments/05_patience_bf204/r01_affine",
+  "final_loss": -3.0869834423065186,
+  "final_val_loss": -3.0717148780822754,
+  "epochs_run": 200,
+  "kept_epoch": 193,
+  "kept_val_loss": -3.0725276470184326,
+  "seconds": 1531.0,
+  "git": "0947694",
+  "versions": {
+    "python": "3.11.18",
+    "bayesflow": "2.0.4",
+    "keras": "3.11.1",
+    "tensorflow": "2.19.1",
+    "numpy": "1.26.4",
+    "camb": "1.6.1"
+  }
+}

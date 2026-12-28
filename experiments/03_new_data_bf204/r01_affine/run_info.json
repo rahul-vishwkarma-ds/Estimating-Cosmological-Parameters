@@ -1,0 +1,24 @@
+{
+  "created": "2026-12-28T06:38:53",
+  "seed": 2025,
+  "data_dir": "data/sim/report_settings_12k",
+  "data_seed": 1,
+  "n_training": 10000,
+  "n_validation": 1000,
+  "summary_from": null,
+  "final_loss": -2.8894989490509033,
+  "final_val_loss": -2.8609554767608643,
+  "epochs_run": 200,
+  "kept_epoch": 189,
+  "kept_val_loss": -2.860992908477783,
+  "seconds": 734.8,
+  "git": "0947694",
+  "versions": {
+    "python": "3.11.18",
+    "bayesflow": "2.0.4",
+    "keras": "3.11.1",
+    "tensorflow": "2.19.1",
+    "numpy": "1.26.4",
+    "camb": "1.6.1"
+  }
+}

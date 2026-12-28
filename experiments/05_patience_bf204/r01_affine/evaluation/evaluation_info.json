@@ -1,0 +1,15 @@
+{
+  "data_dir": "data/original",
+  "n_test": 1000,
+  "seed": 2025,
+  "seconds": 32.1,
+  "git": "0947694",
+  "versions": {
+    "python": "3.11.18",
+    "bayesflow": "2.0.4",
+    "keras": "3.11.1",
+    "tensorflow": "2.19.1",
+    "numpy": "1.26.4",
+    "camb": "1.6.1"
+  }
+}

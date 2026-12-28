@@ -1,0 +1,24 @@
+{
+  "created": "2026-12-28T06:58:47",
+  "seed": 2025,
+  "data_dir": "data/sim/report_settings_12k",
+  "data_seed": 1,
+  "n_training": 10000,
+  "n_validation": 1000,
+  "summary_from": "experiments/03_new_data_bf204/r01_affine",
+  "final_loss": -2.9944028854370117,
+  "final_val_loss": -2.93825101852417,
+  "epochs_run": 200,
+  "kept_epoch": 196,
+  "kept_val_loss": -2.9419212341308594,
+  "seconds": 1131.3,
+  "git": "0947694",
+  "versions": {
+    "python": "3.11.18",
+    "bayesflow": "2.0.4",
+    "keras": "3.11.1",
+    "tensorflow": "2.19.1",
+    "numpy": "1.26.4",
+    "camb": "1.6.1"
+  }
+}

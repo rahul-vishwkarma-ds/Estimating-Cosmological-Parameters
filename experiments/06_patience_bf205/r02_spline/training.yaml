@@ -1,0 +1,13 @@
+inference_variables:
+- H0
+- Omega_m
+- n_s
+standardize:
+- summary_variables
+- inference_variables
+batch_size: 128
+epochs: 200
+patience: 50
+initial_lr: 0.0005
+warmup_fraction: 0.05
+clipnorm: 1.5
