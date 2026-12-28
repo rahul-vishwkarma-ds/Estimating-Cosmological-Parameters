@@ -1,5 +1,7 @@
 """Same seed, same data: the package trains to exactly the numbers of the original notebook."""
 
+import json
+
 import bayesflow as bf
 import pytest
 import tensorflow as tf
@@ -41,7 +43,7 @@ def test_training_is_identical_to_the_notebook(eager):
 
 
 @pytest.mark.parametrize("plan", PLANS, ids=lambda plan: plan.folder.name)
-@pytest.mark.parametrize("label", ["r01_affine", "r02_spline", "r03_spline_new_cnn"])
+@pytest.mark.parametrize("label", ["r01_affine", "r02_spline"])
 def test_saved_models_give_the_recorded_correlations(plan, label):
     if package_versions()["bayesflow"] != plan.bayesflow:
         pytest.skip(f"needs bayesflow=={plan.bayesflow}")
@@ -54,3 +56,19 @@ def test_saved_models_give_the_recorded_correlations(plan, label):
     set_seed(plan.seed)
     r = correlation(run.load_estimator().sample(test_data, num_samples=100), test_data)
     assert r == pytest.approx(run.metrics["correlation"], abs=0.01)
+
+
+@pytest.mark.parametrize("name", ["affine", "spline"])
+def test_reported_models_give_the_recorded_correlations(name):
+    """archive/reported_models: trained with the cells of the notebook, on Kaggle."""
+    from cosmo_abi.evaluation import correlation
+
+    folder, version = PROJECT_ROOT / "archive" / "reported_models", package_versions()["bayesflow"]
+    if not (folder / f"bayesflow-{version}").is_dir():
+        pytest.skip(f"no reported models for bayesflow=={version}")
+    manifest = json.loads((folder / f"manifest_bf{version.replace('.', '')}.json").read_text())
+    test_data = load_split(Paths.from_yaml().original_data, "test")
+    set_seed(2025)
+    estimator = PosteriorEstimator.load(folder / f"bayesflow-{version}" / f"cosmo_{name}.keras")
+    r = correlation(estimator.sample(test_data, num_samples=100), test_data)
+    assert r == pytest.approx(manifest["models"][name]["r"], abs=0.01)

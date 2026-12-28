@@ -1,0 +1,9 @@
+statement: >-
+  A spline coupling flow recovers the cosmological parameters better than an affine coupling flow, when each
+  flow is trained together with its own new CNN. With BayesFlow 2.0.5, which standardizes the spectra correctly.
+bayesflow: 2.0.5
+data: data/original
+seed: 2025
+runs:
+  r01_affine: {model: {coupling_transform: affine, permutation: null}}
+  r02_spline: {model: {coupling_transform: spline, permutation: random}}

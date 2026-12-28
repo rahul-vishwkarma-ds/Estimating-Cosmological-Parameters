@@ -4,13 +4,14 @@ kaggle_submit.py
 Runs a plan on Kaggle instead of on this computer: simulation, training and evaluation, on CPUs (no GPU
 quota). Everything on Kaggle is private. Needs the kaggle command with a login (~/.kaggle/access_token).
 
-    python scripts/kaggle_submit.py run jobs/kaggle/smoke_test                  # first: a quick test
-    python scripts/kaggle_submit.py simulate experiments/04_new_data_bf205      # data, on 4 machines
-    python scripts/kaggle_submit.py run experiments/04_new_data_bf205           # training and evaluation
-    python scripts/kaggle_submit.py status experiments/04_new_data_bf205
-    python scripts/kaggle_submit.py fetch experiments/04_new_data_bf205         # results -> plan folder
-    python scripts/kaggle_submit.py fetch-data experiments/04_new_data_bf205    # data -> data/sim/
+    python scripts/kaggle_submit.py run jobs/kaggle/smoke_test    # first: a quick test
+    python scripts/kaggle_submit.py simulate experiments/<plan>   # data, on 4 machines
+    python scripts/kaggle_submit.py run experiments/<plan>        # training and evaluation
+    python scripts/kaggle_submit.py status experiments/<plan>
+    python scripts/kaggle_submit.py fetch experiments/<plan>      # results -> plan folder
+    python scripts/kaggle_submit.py fetch-data experiments/<plan> # data -> data/sim/
 
+The plan needs a `simulate` section (see the smoke test): existing data is not sent to Kaggle.
 `simulate` and `run` first send the committed code as the dataset cosmo-abi-code; the runs record the commit.
 `run` uses the data notebooks of `simulate` if they exist (they must be complete) and simulates the data
 itself otherwise. Plans with the same data share the data notebooks.
@@ -50,7 +51,7 @@ def username():
 
 
 def slug(name):
-    """04_new_data_bf205 -> cosmo-abi-04-new-data-bf205 (the form of Kaggle names)"""
+    """03_new_data_bf205 -> cosmo-abi-03-new-data-bf205 (the form of Kaggle names)"""
     return "cosmo-abi-" + re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 

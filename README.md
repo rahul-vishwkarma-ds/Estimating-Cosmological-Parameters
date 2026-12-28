@@ -8,46 +8,36 @@ spectrum: the Hubble constant H₀, the matter density Ωₘ and the spectral in
 spectra simulated with CAMB (neural posterior estimation with BayesFlow). After training, the posterior
 for a new spectrum takes a fraction of a second.
 
-![Recovery of the parameters](experiments/02_coupling_bf205/r02_spline/evaluation/recovery.png)
+![Recovery of the parameters](experiments/02_affine_vs_spline_bf205/r02_spline/evaluation/recovery.png)
 
 ## Results
 
-Correlation of posterior mean and true value on 1000 simulated test spectra (plans 03 to 06, early stopping
-with patience 50):
+Correlation of posterior mean and true value on 1000 simulated test spectra. Each flow is trained together
+with its own new CNN:
 
-| BayesFlow | Data | Coupling flow | H₀ | Ωₘ | nₛ |
-|---|---|---|---|---|---|
-| 2.0.4 | report | affine | 0.881 | 0.727 | 0.872 |
-|  |  | spline, CNN of the affine run | 0.984 | 0.954 | 0.982 |
-|  |  | spline, new CNN | 0.881 | 0.751 | 0.874 |
-|  | new | affine | 0.976 | 0.951 | 0.979 |
-|  |  | spline, CNN of the affine run | 0.982 | 0.951 | 0.982 |
-|  |  | spline, new CNN | 0.853 | 0.728 | 0.873 |
-| 2.0.5 | report | affine | 0.982 | 0.953 | 0.980 |
-|  |  | spline, CNN of the affine run \* | 0.965 | 0.912 | 0.958 |
-|  |  | spline, new CNN | 0.982 | 0.953 | 0.980 |
-|  | new | affine | 0.978 | 0.951 | 0.979 |
-|  |  | spline, CNN of the affine run \* | 0.973 | 0.946 | 0.977 |
-|  |  | spline, new CNN | 0.979 | 0.949 | 0.981 |
+| BayesFlow | Coupling flow | H₀ | Ωₘ | nₛ |
+|---|---|---|---|---|
+| 2.0.4 | affine | 0.881 | 0.727 | 0.872 |
+|  | spline | 0.881 | 0.751 | 0.874 |
+| 2.0.5 | affine | 0.982 | 0.953 | 0.980 |
+|  | spline | 0.982 | 0.953 | 0.980 |
 
-\* Stopped too early (weights of epoch 43 and 58 of 200) and not calibrated. Without early stopping the first
-of them reached 0.984 / 0.954 / 0.981 (`experiments/02_coupling_bf205/r02_spline`).
+- **The parameters are recovered well** with BayesFlow 2.0.5: the correlation is 0.95 for Ωₘ and 0.98 for H₀
+  and nₛ.
+- **The spline flow is not better by itself.** With 2.0.5, both flows reach the same correlations.
+- **With BayesFlow 2.0.4 both flows end with a poor model.** This version standardizes sequences wrongly, so
+  the spectra reach the network √256 = 16 times too small.
+- **Calibration does not show the poor models**: their rank ECDFs stay inside the 95 % bands, their posteriors
+  are only wide. With 2.0.5, the curve of the spline flow for nₛ leaves its band.
 
-- **The parameters are recovered well**: with BayesFlow 2.0.5 and a complete training, the correlations are
-  0.95 for Ωₘ and 0.98 for H₀ and nₛ, on the data of the report and on newly simulated data.
-- **The spline flow is not better by itself.** With 2.0.5, affine and spline flow are almost equal when each
-  trains its own CNN.
-- **The large advantage of the spline flow in the [report](report/SBI_Project.pdf) has two causes.**
-  BayesFlow 2.0.4 standardizes sequences wrongly, so the spectra reach the network √256 = 16 times too small.
-  Training a new CNN then often ends with a poor model, for both flows (three of four trainings; none of four
-  with 2.0.5). And the spline flow of the report did not start with a new CNN: it continued with the one
-  trained with the affine flow.
-- **Calibration does not show a poor model**: the rank ECDFs of those three stay inside the 95 % bands; their
-  posteriors are only wide.
+There is one training per setting, so small differences mean nothing.
 
-There is one training per setting, so small differences mean nothing. Plans 01 and 02 are the comparison of
-the report without early stopping: 0.884 / 0.730 / 0.869 (affine) and 0.981 / 0.952 / 0.979 (spline) with
-2.0.4. The report itself has 0.894 / 0.766 / 0.882 and 0.985 / 0.956 / 0.982.
+**Why the [report](report/SBI_Project.pdf) found a large advantage of the spline flow** (0.985 / 0.956 / 0.982
+against 0.894 / 0.766 / 0.882): it used 2.0.4, and its spline flow did not start with a new CNN but continued
+with the one trained with the affine flow. The models trained like this are in
+[`archive/reported_models/`](archive/reported_models/README.md). More runs, also on newly simulated data, were
+removed from the project; they are in git commit `b6c2f02`. There, one of two affine trainings with 2.0.4 ended
+well: with this version, training a new CNN is unreliable, not always bad.
 
 Full comparison, one page per run:
 [report on the affine and the spline flow](report/affine_vs_spline/affine_vs_spline_report.pdf)
@@ -74,7 +64,7 @@ python3.11 -m venv .venv
 source .venv/bin/activate
 ```
 
-The results depend on the BayesFlow version. For the plans with `bf204` in their name,
+The results depend on the BayesFlow version. For `experiments/01_affine_vs_spline_bf204`,
 make a second environment and run `python -m pip install bayesflow==2.0.4` in it afterwards. The scripts
 stop if the version does not fit.
 
@@ -86,7 +76,7 @@ from cosmo_abi.datasets import load_split
 from cosmo_abi.experiments import Run
 
 test_data = load_split(Paths.from_yaml().original_data, "test", max_n=5)
-estimator = Run("experiments/02_coupling_bf205/r02_spline").load_estimator()
+estimator = Run("experiments/02_affine_vs_spline_bf205/r02_spline").load_estimator()
 draws = estimator.sample(test_data, num_samples=1000)   # {"H0": (5, 1000, 1), "Omega_m": ..., "n_s": ...}
 ```
 
@@ -94,10 +84,10 @@ draws = estimator.sample(test_data, num_samples=1000)   # {"H0": (5, 1000, 1), "
 
 ```bash
 # metrics and plots of a trained model (1-2 minutes)
-python scripts/evaluate.py experiments/02_coupling_bf205/r02_spline
+python scripts/evaluate.py experiments/02_affine_vs_spline_bf205/r02_spline
 
 # train and evaluate both flows again, into a new folder (about 35 minutes on a laptop CPU)
-python scripts/run_hypothesis.py experiments/02_coupling_bf205 --out repeat
+python scripts/run_hypothesis.py experiments/02_affine_vs_spline_bf205 --out repeat
 
 # one training with other settings
 python scripts/train.py --name shallow --set model.depth=3 --set epochs=50
@@ -106,14 +96,12 @@ python scripts/train.py --name shallow --set model.depth=3 --set epochs=50
 python scripts/simulate.py --name tiny --sizes 8 4 4 --seed 1
 ```
 
-Plans 03 and 04 ran on Kaggle, with newly simulated data (needs the `kaggle` command with a login; everything
-there is private):
+A plan with a `simulate` section can also run on Kaggle, with newly simulated data (needs the `kaggle` command
+with a login; everything there is private). A test of a few minutes:
 
 ```bash
-python scripts/kaggle_submit.py simulate experiments/04_new_data_bf205     # about 2 hours on 4 machines
-python scripts/kaggle_submit.py run experiments/04_new_data_bf205          # training and evaluation, 1 hour
-python scripts/kaggle_submit.py fetch experiments/04_new_data_bf205        # results
-python scripts/kaggle_submit.py fetch-data experiments/04_new_data_bf205   # data -> data/sim/
+python scripts/kaggle_submit.py run jobs/kaggle/smoke_test
+python scripts/kaggle_submit.py status jobs/kaggle/smoke_test
 ```
 
 What repeats exactly, and what does not:
@@ -122,8 +110,8 @@ What repeats exactly, and what does not:
   was made without a seed, so it is kept in [`data/original/`](data/original/README.md).
 - **Training**: with the same seed, the package gives the same losses as the original notebook
   (`tests/regression/test_training.py`). Another computer rounds differently, so a repeated training
-  agrees closely but not digit for digit: training `02_coupling_bf205` again on a laptop changed the
-  correlations by at most 0.002 (the saved models were trained on Kaggle).
+  agrees closely but not digit for digit: repeating a training from Kaggle on a laptop changed the
+  correlations by at most 0.002.
 - **Records**: every run folder holds its settings, seed, losses, git commit and package versions.
 
 ## Repository
@@ -148,7 +136,7 @@ tests/            unit tests; regression tests against the original notebook
 data/original/    the data of the report
 report/           the project report and its figures; affine_vs_spline/: the comparison with all runs
 jobs/kaggle/      runner and smoke test for Kaggle
-archive/          the original notebooks and the Kaggle training script
+archive/          the original notebooks; reported_models/: the models of the report, trained again
 ```
 
 A variant is a change on the command line or in a plan, not a new file: `--set KEY=VALUE`.
@@ -156,6 +144,6 @@ A variant is a change on the command line or in a plan, not a new file: `--set K
 ## Tests
 
 ```bash
-python -m pytest        # 53 tests, about 7 minutes; 10 are skipped, most need the other BayesFlow version
+python -m pytest        # 37 tests, about 4 minutes; 2 are skipped, they need the other BayesFlow version
 ruff check
 ```

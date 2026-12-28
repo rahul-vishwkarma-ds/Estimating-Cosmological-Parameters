@@ -5,8 +5,8 @@ Simulates the data of a plan (experiments/<plan>/hypothesis.yaml) if the plan sa
 not exist yet, then trains and evaluates every run. Finished steps are skipped, so a stopped plan
 continues where it was. On Kaggle instead of here: scripts/kaggle_submit.py.
 
-    python scripts/run_hypothesis.py experiments/02_coupling_bf205 --dry-run          # show the commands
-    python scripts/run_hypothesis.py experiments/02_coupling_bf205 --out /tmp/repeat  # train again elsewhere
+    python scripts/run_hypothesis.py experiments/02_affine_vs_spline_bf205 --dry-run         # show only
+    python scripts/run_hypothesis.py experiments/02_affine_vs_spline_bf205 --out /tmp/repeat  # train again
 
 Each step runs in its own process, so a run does not depend on what ran before it.
 """

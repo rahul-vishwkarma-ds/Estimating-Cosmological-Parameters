@@ -3,7 +3,7 @@ evaluate.py
 ===========
 Posterior draws, metrics and diagnostic plots of a trained run on the test split of its data.
 
-    python scripts/evaluate.py experiments/02_coupling_bf205/r02_spline
+    python scripts/evaluate.py experiments/02_affine_vs_spline_bf205/r02_spline
 
 Writes <run>/evaluation/: metrics.json, calibration_ecdf.png, recovery.png, z_score_contraction.png,
 posterior_draws.npz (not in git), evaluation.yaml and evaluation_info.json (settings, versions).

@@ -1,0 +1,24 @@
+{
+  "created": "2026-12-27T22:13:16",
+  "seed": 2025,
+  "data_dir": "data/original",
+  "data_seed": null,
+  "n_training": 10000,
+  "n_validation": 1000,
+  "summary_from": null,
+  "final_loss": -2.2699360847473145,
+  "final_val_loss": -2.272209644317627,
+  "epochs_run": 200,
+  "kept_epoch": 193,
+  "kept_val_loss": -2.272982120513916,
+  "seconds": 1552.2,
+  "git": "a7b2b69",
+  "versions": {
+    "python": "3.11.18",
+    "bayesflow": "2.0.4",
+    "keras": "3.11.1",
+    "tensorflow": "2.19.1",
+    "numpy": "1.26.4",
+    "camb": "1.6.1"
+  }
+}

@@ -15,6 +15,7 @@ import re
 import shutil
 import subprocess
 from datetime import date
+from pathlib import Path
 
 import yaml
 
@@ -29,8 +30,7 @@ OUT_DIR = PROJECT_ROOT / "report" / "affine_vs_spline"
 ROOT = "../.."   # from OUT_DIR to the project folder
 # run: (name in tables, short name, colour); the first run is the reference of the others
 FLOWS = {"r01_affine": ("affine", "A", "affine"),
-         "r02_spline": ("spline, CNN of A", "S+", "splineplus"),
-         "r03_spline_new_cnn": ("spline, new CNN", "S", "spline")}
+         "r02_spline": ("spline", "S", "spline")}
 METRICS = {   # name in metrics.json: (heading, ideal value, best of several values)
     "correlation": ("Correlation", 1, max), "nrmse": ("NRMSE", 0, min),
     "calibration_error": ("Calib. error", 0, min), "contraction": ("Contraction", 1, max)}
@@ -49,23 +49,22 @@ QUESTION = (
     "Does a spline coupling flow recover the cosmological parameters better than an affine coupling flow? "
     "The project report said yes, clearly. But it used BayesFlow 2.0.4, which standardises sequences wrongly "
     "(the spectra reach the network √256 = 16 times too small; fixed in 2.0.5), and its spline flow "
-    "continued with the CNN already trained with the affine flow. Here the spline flow is also trained with "
-    "its own new CNN, with both versions, on the data of the report and on newly simulated data.")
+    "continued with the CNN already trained with the affine flow. Here each flow is trained together with its "
+    "own new CNN, with both versions, on the data of the report.")
 FINDINGS = (
     ("The spline flow is not better by itself.",
-     "With 2.0.5, affine (A) and spline with a new CNN (S) are almost equal on both data sets."),
-    ("With 2.0.4, training a new CNN is unreliable, for both flows.",
-     "Three of four such trainings ended with a poor model (correlation for Ωₘ 0.73 to 0.75): both flows on "
-     "the data of the report, only the spline flow on the new data. With 2.0.5 all four ended well. The spline "
-     "flow that continued with a trained CNN (S+) ended well both times: this explains the result of the "
-     "project report."),
-    ("Early stopping with patience 50 stopped two trainings too early.",
-     "Both are S+ with 2.0.5: the weights are from epoch 43 (NaN losses from epoch 79 on) and epoch 58, and "
-     "the posteriors are not calibrated. This is no evidence against S+: trained for all 200 epochs on the "
-     "data of the report, it was calibrated, with correlations of 0.984, 0.954 and 0.981."),
+     "With 2.0.5, both flows reach the same correlations, 0.98 for H₀ and nₛ and 0.95 for Ωₘ."),
+    ("With 2.0.4, both flows end with a poor model.",
+     "The correlation for Ωₘ is only 0.73 (affine) and 0.75 (spline). The network, not the data, is the limit."),
     ("Calibration did not reveal the poor models.",
-     "Their calibration errors are at most 0.020, as for the good ones, but their posteriors are wide (low "
-     "contraction)."))
+     "Their rank ECDFs stay inside the 95 % bands, but their posteriors are wide (low contraction). With "
+     "2.0.5, the spline flow is not well calibrated for nₛ: its curve leaves the band. The other curves only "
+     "touch the edge."),
+    ("Note on earlier runs, no longer in the project (git commit b6c2f02).",
+     "They explain the result of the project report: with 2.0.4, a spline flow that continued with the CNN of "
+     "the affine run reached 0.984, 0.954 and 0.982 (H₀, Ωₘ, nₛ). On newly simulated data, the affine flow "
+     "also ended well with 2.0.4 (0.976, 0.951, 0.979), the spline flow with a new CNN did not: with 2.0.4, "
+     "training a new CNN is unreliable, not always bad. Patience 50 stopped two of the earlier runs too early."))
 
 PREAMBLE = r"""\documentclass[10pt,a4paper]{article}
 \usepackage[T1]{fontenc}
@@ -77,7 +76,6 @@ PREAMBLE = r"""\documentclass[10pt,a4paper]{article}
 \definecolor{accent}{HTML}{1F3A7A}   % headings
 \definecolor{affine}{HTML}{D35400}
 \definecolor{spline}{HTML}{117A65}
-\definecolor{splineplus}{HTML}{7D3C98}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
@@ -85,8 +83,8 @@ PREAMBLE = r"""\documentclass[10pt,a4paper]{article}
 \newcommand{\head}[1]{\vspace{5pt}{\large\bfseries\color{accent} #1}\par\vspace{-3pt}{\color{accent}\rule{\linewidth}{0.6pt}}\par\vspace{2pt}}
 \newcommand{\fig}[2]{\includegraphics[width=0.80\linewidth]{#1}\\[-1pt]{\footnotesize #2}\par\vspace{7pt}}
 \newcommand{\pairplot}[3]{%
-\begin{minipage}[t]{0.46\linewidth}\centering\includegraphics[width=\linewidth]{#1}\end{minipage}\hfill
-\begin{minipage}[t]{0.46\linewidth}\centering\includegraphics[width=\linewidth]{#2}\end{minipage}\par
+\begin{minipage}[t]{0.49\linewidth}\centering\includegraphics[width=\linewidth]{#1}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\centering\includegraphics[width=\linewidth]{#2}\end{minipage}\par
 {\footnotesize #3}\par\vspace{3pt}}
 """
 
@@ -151,7 +149,7 @@ def setup_rows(run):
     train, patience = run.settings, run.settings.get("patience")
     n_test = len(load_split(PROJECT_ROOT / run.plan.data, "test")["H0"])
     seed = run.info["data_seed"]
-    network = "new" if not run.info["summary_from"] else "already trained in r01_affine"
+    network = "new" if not run.info["summary_from"] else f"already trained in {Path(run.info['summary_from']).name}"
     return [
         ("Spectra", f"linear log₁₀ P(k) from CAMB at z = {sim.redshift:g}; {sim.n_k} wavenumbers, "
                     f"log₁₀ k from {sim.log10_k_min:g} to {sim.log10_k_max:g} (h/Mpc)"),
@@ -228,7 +226,7 @@ def tex_first_page(groups):
 {tex(QUESTION)}
 
 \head{{Test-set comparison \normalsize\mdseries(1,000 test spectra, 1,000 posterior draws each)}}
-\setlength{{\tabcolsep}}{{3.6pt}}
+\setlength{{\tabcolsep}}{{5pt}}
 {tex_metrics(rows[:-1], legend)}
 
 \vspace{{2pt}}
@@ -237,14 +235,14 @@ def tex_first_page(groups):
 \head{{Findings}}
 {findings}
 
-\head{{Recovery \normalsize\mdseries(affine left, spline with new CNN right; panels $H_0$, $\Omega_m$, $n_s$)}}
+\head{{Recovery \normalsize\mdseries(affine left, spline right; panels $H_0$, $\Omega_m$, $n_s$)}}
 \begingroup\centering
-{plots("recovery", groups[:2])}
+{plots("recovery", groups)}
 \endgroup
 
-\head{{Calibration \normalsize\mdseries(affine left, spline with new CNN right; inside the grey band = calibrated)}}
+\head{{Calibration \normalsize\mdseries(affine left, spline right; inside the grey band = calibrated)}}
 \begingroup\centering
-{plots("calibration_ecdf", groups[:1])}
+{plots("calibration_ecdf", groups)}
 \endgroup
 """
 
@@ -349,7 +347,6 @@ def main():
              for path in sorted(Paths.from_yaml().experiments_dir.glob("*/hypothesis.yaml"))]
     groups = [[ReportedRun(plan, label) for label in FLOWS] for plan in plans
               if all(Run(plan.folder / label).is_evaluated for label in FLOWS)]
-    groups.sort(key=lambda runs: runs[0].info["data_seed"] is not None)   # the data of the report first
     if not groups:
         raise SystemExit("no plan is completely evaluated")
     runs = with_reference(groups)

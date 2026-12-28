@@ -3,10 +3,10 @@ experiments.py
 ==============
 A plan compares settings, a run folder keeps everything about one trained model.
 
-    plan = HypothesisPlan.from_folder("experiments/02_coupling_bf205")   # hypothesis.yaml
+    plan = HypothesisPlan.from_folder("experiments/02_affine_vs_spline_bf205")   # hypothesis.yaml
     plan.runs["r01_affine"].model        # {"coupling_transform": "affine", "permutation": None}
 
-    run = Run("experiments/02_coupling_bf205/r01_affine")
+    run = Run("experiments/02_affine_vs_spline_bf205/r01_affine")
     run.history, run.info, run.metrics                                  # the recorded files
     run.load_estimator()                                                # the trained model
 """

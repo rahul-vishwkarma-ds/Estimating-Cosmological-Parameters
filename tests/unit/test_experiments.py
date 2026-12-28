@@ -18,12 +18,8 @@ def write_plan(folder, **changes):
 @pytest.mark.parametrize("path", PLANS, ids=lambda path: path.parent.name)
 def test_plans_of_the_project_are_valid(path):
     plan = HypothesisPlan.from_folder(path.parent)
-    assert plan.runs["r02_spline"].summary_from == "r01_affine"      # as in the original notebook
-    if path.parent.name.startswith(("01_", "02_")):   # the runs of the original notebook: no early stopping
-        assert all(run.training == {"patience": None} for run in plan.runs.values())
-    else:                                             # patience from configs/training.yaml
-        assert not any(run.training for run in plan.runs.values())
-        assert plan.runs["r03_spline_new_cnn"].summary_from is None      # the fair comparison
+    assert list(plan.runs) == ["r01_affine", "r02_spline"]
+    assert not any(run.summary_from or run.training for run in plan.runs.values())   # a fair comparison
     assert plan.simulate or (PROJECT_ROOT / plan.data).is_dir()
 
 
